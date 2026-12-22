@@ -6,8 +6,8 @@ const {
   AlignmentType, LevelFormat, ImageRun, ExternalHyperlink,
 } = require("docx");
 
-const FONT = "Arial", BODY = 21; // 10.5 pt
-const W = 11906 - 2 * 1008;      // A4 width minus 0.7" margins
+const FONT = "Arial", BODY = 19; // 9.5 pt
+const W = 11906 - 2 * 720;       // A4 width minus 0.5" margins
 const ACCENT = "1F4E79", MUTED = "5B6773", LINK = "2E6DB4";
 const URL = { site: "https://asr-curation-pipeline.vercel.app",
   deck: "https://drive.google.com/file/d/1kUw9B8aqiWYHbb6K46L3487tz5IS0rBr/view?usp=sharing",
@@ -17,12 +17,12 @@ const run = (t, o = {}) => new TextRun({ text: t, font: FONT, size: BODY, ...o }
 const rich = (s, o = {}) => s.split(/(\*\*[^*]+\*\*|_[^_]+_)/).filter(Boolean).map(p =>
   p.startsWith("**") ? run(p.slice(2, -2), { bold: true, ...o }) :
   p.length > 2 && p.startsWith("_") && p.endsWith("_") ? run(p.slice(1, -1), { italics: true, color: MUTED, ...o }) : run(p, o));
-const bul = s => new Paragraph({ numbering: { reference: "b", level: 0 }, spacing: { after: 30 }, children: rich(s, { size: 19 }) });
+const bul = s => new Paragraph({ numbering: { reference: "b", level: 0 }, spacing: { after: 30 }, children: rich(s, { size: 18 }) });
 const step = s => new Paragraph({ numbering: { reference: "n", level: 0 }, spacing: { after: 40 }, children: rich(s) });
 const head = t => new Paragraph({
-  spacing: { before: 110, after: 60 }, keepNext: true,
+  spacing: { before: 80, after: 50 }, keepNext: true,
   border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: ACCENT, space: 1 } },
-  children: [run(t, { bold: true, size: 22, color: ACCENT })],
+  children: [run(t, { bold: true, size: 21, color: ACCENT })],
 });
 const img = (file, wIn) => {
   const buf = fs.readFileSync(file);
@@ -59,7 +59,7 @@ const cellBorders = { top: line, bottom: line, left: none, right: none };
 const cell = (kids, i, fill) => new TableCell({ width: { size: CW[i], type: WidthType.DXA }, borders: cellBorders,
   shading: fill ? { type: ShadingType.CLEAR, fill, color: "auto" } : undefined,
   margins: { top: 50, bottom: 50, left: 90, right: 90 }, children: kids });
-const P = (s, o = {}) => new Paragraph({ children: rich(s, { size: 19, ...o }) });
+const P = (s, o = {}) => new Paragraph({ children: rich(s, { size: 18, ...o }) });
 const hdr = new TableRow({ tableHeader: true, children: ["Step", "What I did", "Why"].map((t, i) =>
   new TableCell({ width: { size: CW[i], type: WidthType.DXA }, borders: cellBorders, shading: hdrFill,
     margins: { top: 50, bottom: 50, left: 90, right: 90 }, children: [P(t, { bold: true, color: "FFFFFF" })] })) });
@@ -95,7 +95,7 @@ const shots = new Table({ width: { size: half * 2, type: WidthType.DXA }, column
 const doc = new Document({
   numbering: { config: [{ reference: "b", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 280, hanging: 200 } } } }] }] },
   sections: [{
-    properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 820, bottom: 700, left: 1008, right: 1008 } } },
+    properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 620, bottom: 560, left: 720, right: 720 } } },
     children: [
       new Paragraph({ spacing: { after: 20 }, children: [run("Multilingual ASR Dataset Curation Pipeline", { bold: true, size: 32, color: ACCENT })] }),
       new Paragraph({ spacing: { after: 100 }, children: [run("Gnani.ai intern task · 22 December 2026", { size: 17, color: MUTED })] }),
