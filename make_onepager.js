@@ -10,7 +10,7 @@ const FONT = "Arial", BODY = 21; // 10.5 pt
 const W = 11906 - 2 * 1008;      // A4 width minus 0.7" margins
 const ACCENT = "1F4E79", MUTED = "5B6773", LINK = "2E6DB4";
 const URL = { site: "https://asr-curation-pipeline.vercel.app",
-  deck: "https://drive.google.com/file/d/16eqZlyabASGDPIXuYmuz8dJnPVBv2JOP/view?usp=sharing",
+  deck: "https://drive.google.com/file/d/1kUw9B8aqiWYHbb6K46L3487tz5IS0rBr/view?usp=sharing",
   code: "https://github.com/agneshmp07/asr-curation-pipeline" };
 
 const run = (t, o = {}) => new TextRun({ text: t, font: FONT, size: BODY, ...o });
@@ -79,7 +79,7 @@ const linkBox = new Table({ width: { size: W, type: WidthType.DXA }, columnWidth
   new TableCell({ width: { size: W, type: WidthType.DXA }, borders: noBorders, shading: { type: ShadingType.CLEAR, fill: "EEF3F8", color: "auto" },
     margins: { top: 80, bottom: 80, left: 160, right: 160 }, children: [
       new Paragraph({ spacing: { after: 30 }, children: [run("Live site:  ", { bold: true }), run("https://asr-curation-pipeline.vercel.app", { color: ACCENT })] }),
-      new Paragraph({ children: [run("Deck (Google Drive):  ", { bold: true }), run("https://drive.google.com/file/d/16eqZlyabASGDPIXuYmuz8dJnPVBv2JOP/view", { color: ACCENT })] })] })] })] });
+      new Paragraph({ children: [run("Deck (Google Drive):  ", { bold: true }), run("https://drive.google.com/file/d/1kUw9B8aqiWYHbb6K46L3487tz5IS0rBr/view", { color: ACCENT })] })] })] })] });
 const gap = (n = 80) => new Paragraph({ spacing: { after: n }, children: [] });
 
 // two screenshots
