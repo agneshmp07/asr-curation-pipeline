@@ -1,9 +1,9 @@
-// One-pager, structured as Chetan asked: workflow, six steps (what + why), language-bucket graph,
+﻿// One-pager, structured as Chetan asked: workflow, six steps (what + why), language-bucket graph,
 // then the pipeline link and a dashboard screenshot under their own heading.
 const fs = require("fs");
 const {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle,
-  AlignmentType, LevelFormat, ImageRun,
+  AlignmentType, LevelFormat, ImageRun, ExternalHyperlink,
 } = require("docx");
 
 const FONT = "Arial", BODY = 22; // 11 pt
@@ -32,20 +32,19 @@ const figure = (file, wIn, after = 40) => new Paragraph({ alignment: AlignmentTy
 
 const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
 const noBorders = { top: none, bottom: none, left: none, right: none };
-const L = 4300, R = W - L;
-const linkCell = new TableCell({
-  width: { size: L, type: WidthType.DXA }, borders: noBorders, margins: { right: 160 },
-  children: [
-    para("**Live overview:** asr-curation-pipeline.vercel.app", 40),
-    para("**Code:** github.com/agneshmp07/asr-curation-pipeline", 40),
-    para("**Dashboard** (local): review clips, and **check new audio**: upload a recording, get a verdict per clip.", 40),
-    para("**Outputs:** 16 kHz mono clips, manifest, language folders, review queue.", 0),
-  ],
-});
-const shotCell = new TableCell({
-  width: { size: R, type: WidthType.DXA }, borders: noBorders,
-  children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [img("fig_dashboard.png", R / 1440)] })],
-});
+const link = (label, url) => new ExternalHyperlink({ link: url, children: [run(label, { color: "2E6DB4", underline: {} })] });
+const links = new Paragraph({ spacing: { after: 60 }, children: [
+  run("Live site: ", { bold: true }), link("asr-curation-pipeline.vercel.app", "https://asr-curation-pipeline.vercel.app"),
+  run("   ·   Deck: ", { bold: true }), link("Google Drive", "https://drive.google.com/file/d/16eqZlyabASGDPIXuYmuz8dJnPVBv2JOP/view?usp=sharing"),
+  run("   ·   Code: ", { bold: true }), link("GitHub", "https://github.com/agneshmp07/asr-curation-pipeline")] });
+const half = Math.floor(W / 2);
+const shot = (file, cap, align) => new TableCell({ width: { size: half, type: WidthType.DXA }, borders: noBorders,
+  margins: align === "L" ? { right: 100 } : { left: 100 },
+  children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [img(file, (half - 100) / 1440 * 0.84)] }),
+             new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 30 }, children: [run(cap, { size: 17, color: "666666" })] })] });
+const shots = new Table({ width: { size: half * 2, type: WidthType.DXA }, columnWidths: [half, half], rows: [new TableRow({ children: [
+  shot("fig_site.png", "Live site: all 932 clips checked, every bucket, the six steps", "L"),
+  shot("fig_upload_top.png", "Check new audio (local dashboard): upload a call, get a verdict per clip", "R")] })] });
 
 const doc = new Document({
   numbering: { config: [
@@ -68,12 +67,13 @@ const doc = new Document({
       step("**Transcription, maker–checker (≤ 3).** MMS-1b writes, Whisper checks. Gate: agreement, confidence, script, speech rate, repetition, invented phrases, half words, noise → accept / review / reject with reasons. _Why: no wrong, partial or invented text enters training silently._"),
       step("**Language buckets.** Folder + manifest per language and per mix (Hinglish, Tanglish, Bengali + Hindi …); 56 metadata fields per clip; train/dev/test split by speaker. _Why: usable minutes per language, and no voice in both train and test._"),
       step("**Human review.** Dashboard: listen, ✓/✕, fill in highlighted unsure words, set the language. _Why: a native Kannada check caught what models missed (sister languages read as mixing, loanwords, half words); all fixed._"),
-      figure("fig_buckets.png", W / 1440 * 0.86, 20),
+      figure("fig_buckets.png", W / 1440 * 0.78, 20),
       head("Results and cost (measured on the sample)"),
       bullet("82 recordings, first 5 min each (1.7 h) → 932 clips, 112 speakers. **All 932 were checked**: **424 accepted (52.8 min)**, 429 need a person, 79 rejected. By ear: **10 of 14** auto-accepted clips correct (small sample; a gold set is next)."),
       bullet("Loops rescued only **2.4%** of clips → **fast mode** (transcribe once, text judge, checker only before accepting): **2.4× faster**, no extra bad accepts; sharding across machines gives identical output."),
-      head("Pipeline and dashboard"),
-      new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: [L, R], rows: [new TableRow({ children: [linkCell, shotCell] })] }),
+      head("Links and screenshots"),
+      links,
+      shots,
     ],
   }],
 });

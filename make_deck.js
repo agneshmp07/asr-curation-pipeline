@@ -33,6 +33,9 @@ pres.addSection({ title: "Intro" });
 let s = pres.addSlide({ masterName: "DARK", sectionTitle: "Intro" });
 s.addText("Multilingual ASR Dataset Curation Pipeline", { placeholder: "title" });
 T(s, "From unlabelled conversation audio to validated, speaker-wise, language-tagged training clips", { x: 0.8, y: 3.8, w: 11.7, h: 0.6, fontSize: 20, color: "CADCFC" });
+T(s, [{ text: "Live site:  ", options: { color: "CADCFC" } },
+  { text: "asr-curation-pipeline.vercel.app", options: { color: C.background1, bold: true, hyperlink: { url: "https://asr-curation-pipeline.vercel.app", tooltip: "Open the live site" } } }],
+  { x: 0.8, y: 5.6, w: 11.7, h: 0.45, fontSize: 18 });
 T(s, "Gnani.ai intern task  ·  22 December 2026", { x: 0.8, y: 6.3, w: 11.7, h: 0.4, fontSize: 14, color: "CADCFC" });
 
 // 2 Buckets: the headline
@@ -146,6 +149,29 @@ T(s, [
 s.addImage({ path: "fig_dashboard.png", x: 5.8, y: 1.55, w: 6.9, h: 6.9 * 600 / 1280, altText: "Curation dashboard overview with the language bucket chart" });
 T(s, "Local dashboard: overview, clips, listen & check, mixed language", { x: 5.8, y: 5.4, w: 6.9, h: 0.4, fontSize: 12, color: C.accent5 });
 
+// 6b Check new audio
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Workflow" });
+s.addText("Check new audio: upload a recording, get a verdict", { placeholder: "title" });
+s.addImage({ path: "fig_upload.png", x: 6.55, y: 1.45, w: 6.15, h: 6.15 * 900 / 1140, altText: "Check new audio tab with the verdict for an uploaded call" });
+T(s, [
+  { text: "Drop in any call recording (.wav, .mp3, .flac, .ogg) on the dashboard's new tab.", options: { bullet: true, breakLine: true } },
+  { text: "The same pipeline runs on it, on this laptop: speakers, language, transcript, gate.", options: { bullet: true, breakLine: true } },
+  { text: "Every clip comes back accepted, needs review or rejected, with the reason in plain words and a player.", options: { bullet: true, breakLine: true } },
+  { text: "Tested on a 70-second Kannada call: 5 clips, 1 accepted, 4 for review, in 5 min 44 s (most of it loading the models).", options: { bullet: true } },
+], { x: 0.6, y: 1.55, w: 5.6, h: 4.6, fontSize: 16, paraSpaceAfter: 12 });
+T(s, "Runs locally: the speech models need ~2.5 GB of memory, more than a free web host gives. Audio never leaves the computer.",
+  { x: 0.6, y: 6.3, w: 5.6, h: 0.7, fontSize: 12, color: C.accent5 });
+
+// 6c Live site
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Workflow" });
+s.addText("Live site: results, buckets and workflow in one page", { placeholder: "title" });
+s.addImage({ path: "fig_site.png", x: 0.6, y: 1.45, w: 7.3, h: 7.3 * 872.25 / 1440, altText: "Live site hero: all 932 clips checked" });
+s.addImage({ path: "fig_site_buckets.png", x: 8.3, y: 1.45, w: 5.3 * 1250.18 / 1605.6, h: 5.3, altText: "Live site: language chart and every bucket" });
+T(s, [{ text: "Open it:  ", options: { color: C.text1 } },
+  { text: "asr-curation-pipeline.vercel.app", options: { bold: true, color: C.accent6, hyperlink: { url: "https://asr-curation-pipeline.vercel.app", tooltip: "Open the live site" } } }],
+  { x: 0.6, y: 6.05, w: 7.3, h: 0.45, fontSize: 18 });
+T(s, "Summary only: no audio or transcript text from the sample recordings is published.", { x: 0.6, y: 6.55, w: 7.3, h: 0.4, fontSize: 12, color: C.accent5 });
+
 // 7 Results & cost
 pres.addSection({ title: "Results" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
@@ -165,7 +191,8 @@ s.addText("Limits and next steps", { placeholder: "title" });
 T(s, [
   { text: "Clips are cut at ≤ 15 s; forced cuts lost first words. Next: cut only at natural pauses, up to 30 s.", options: { bullet: true, breakLine: true } },
   { text: "Sister languages (Tamil/Telugu, Hindi/Bengali) need a native ear; they are flagged, not guessed.", options: { bullet: true, breakLine: true } },
-  { text: "Run on the full 5.5 h, then build a gold set to measure accept precision properly.", options: { bullet: true } },
+  { text: "Run on the full 5.5 h, then build a gold set to measure accept precision properly.", options: { bullet: true, breakLine: true } },
+  { text: "Live site: asr-curation-pipeline.vercel.app", options: { bullet: true, bold: true, hyperlink: { url: "https://asr-curation-pipeline.vercel.app" } } },
 ], { x: 0.8, y: 3.9, w: 11.7, h: 2.8, fontSize: 19, color: "EEF3F8", paraSpaceAfter: 12 });
 
 (async () => {
