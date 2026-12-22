@@ -36,7 +36,8 @@ const L = 4300, R = W - L;
 const linkCell = new TableCell({
   width: { size: L, type: WidthType.DXA }, borders: noBorders, margins: { right: 160 },
   children: [
-    para("**Code:** [GitHub link – to add]", 40),
+    para("**Live overview:** asr-curation-pipeline.vercel.app", 40),
+    para("**Code:** github.com/agneshmp07/asr-curation-pipeline", 40),
     para("**Dashboard:** overview, clips, listen & check, mixed language (runs locally).", 40),
     para("**Outputs:** 16 kHz mono clips, manifest.csv, language folders, review queue, README with all numbers.", 0),
   ],
