@@ -67,11 +67,12 @@ const S = (n, name, loop, what, why) => new TableRow({ cantSplit: true, children
   cell([P(`**${n}. ${name}**`, { color: ACCENT }), P(loop, { size: 16, color: MUTED })], 0, "F3F6FA"),
   cell([P(what)], 1), cell([P(why, { italics: true, color: MUTED })], 2)] });
 const steps = new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: CW, rows: [hdr,
-  S(1, "Speaker identification", "diarization · judge\u00a0≤\u00a05", "Clean-up (16 kHz, stereo split, silence and noise removed by Silero VAD), then ECAPA voice prints clustered; a judge fixes wrong assignments; clips ≤\u00a015\u00a0s, cut between words.", "Speaker first, so language is found per speaker in mixed calls (e.g. English + Hindi)."),
-  S(2, "Language identification", "before ASR · judge\u00a0≤\u00a05", "VoxLingua107 and Whisper vote; short turns take their speaker's language; unresolved cases go to a person.", "The wrong language gives a wrong transcript; a 1 s turn alone is unreliable."),
-  S(3, "Transcript", "maker–checker\u00a0≤\u00a03", "MMS-1b writes, Whisper checks. A gate tests agreement, confidence, script, speech rate, repetition and half words → accept / review / reject + reason.", "No bad text enters training silently."),
-  S(4, "Language categorization", "single pass", "Folder + manifest per language and mix (18 buckets, 56 fields per clip); train/dev/test split by speaker.", "Usable minutes per language; no voice in both train and test."),
-  S(5, "Human review", "ground truth", "Dashboard: listen, ✓ / ✕, fix unsure words; the answer overrides every model.", "A native ear caught loanwords and sister-language mix-ups."),
+  S(1, "Clean-up", "single pass", "Resample to 16 kHz, split stereo calls by channel, remove silence and noise (Silero VAD).", "Only speech reaches the costly models."),
+  S(2, "Speaker identification", "diarization · judge\u00a0≤\u00a05", "ECAPA voice prints clustered; a judge fixes wrong assignments; clips ≤\u00a015\u00a0s, cut between words.", "Speaker first, so language is found per speaker in mixed calls (e.g. English + Hindi)."),
+  S(3, "Language identification", "before ASR · judge\u00a0≤\u00a05", "VoxLingua107 and Whisper vote; short turns take their speaker's language; unresolved cases go to a person.", "The wrong language gives a wrong transcript; a 1 s turn alone is unreliable."),
+  S(4, "Transcript", "maker–checker\u00a0≤\u00a03", "MMS-1b writes, Whisper checks. A gate tests agreement, confidence, script, speech rate, repetition and half words → accept / review / reject + reason.", "No bad text enters training silently."),
+  S(5, "Language categorization", "single pass", "Folder + manifest per language and mix (18 buckets, 56 fields per clip); train/dev/test split by speaker.", "Usable minutes per language; no voice in both train and test."),
+  S(6, "Human review", "ground truth", "Dashboard: listen, ✓ / ✕, fix unsure words; the answer overrides every model.", "A native ear caught loanwords and sister-language mix-ups."),
 ] });
 
 // links: plain text, not clickable
