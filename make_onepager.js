@@ -17,6 +17,7 @@ const run = (t, o = {}) => new TextRun({ text: t, font: FONT, size: BODY, ...o }
 const rich = (s, o = {}) => s.split(/(\*\*[^*]+\*\*|_[^_]+_)/).filter(Boolean).map(p =>
   p.startsWith("**") ? run(p.slice(2, -2), { bold: true, ...o }) :
   p.length > 2 && p.startsWith("_") && p.endsWith("_") ? run(p.slice(1, -1), { italics: true, color: MUTED, ...o }) : run(p, o));
+const bul = s => new Paragraph({ numbering: { reference: "b", level: 0 }, spacing: { after: 30 }, children: rich(s, { size: 19 }) });
 const step = s => new Paragraph({ numbering: { reference: "n", level: 0 }, spacing: { after: 40 }, children: rich(s) });
 const head = t => new Paragraph({
   spacing: { before: 110, after: 60 }, keepNext: true,
@@ -51,7 +52,7 @@ const stats = new Table({ width: { size: statW * 4, type: WidthType.DXA }, colum
 
 
 // six steps as a table: step | what we did | why
-const CW = [2100, 5000, W - 7100];
+const CW = [2000, 4800, W - 6800];
 const hdrFill = { type: ShadingType.CLEAR, fill: ACCENT, color: "auto" };
 const line = { style: BorderStyle.SINGLE, size: 4, color: "D5DDE6" };
 const cellBorders = { top: line, bottom: line, left: none, right: none };
@@ -59,19 +60,18 @@ const cell = (kids, i, fill) => new TableCell({ width: { size: CW[i], type: Widt
   shading: fill ? { type: ShadingType.CLEAR, fill, color: "auto" } : undefined,
   margins: { top: 50, bottom: 50, left: 90, right: 90 }, children: kids });
 const P = (s, o = {}) => new Paragraph({ children: rich(s, { size: 19, ...o }) });
-const hdr = new TableRow({ tableHeader: true, children: ["Step", "What we did", "Why"].map((t, i) =>
+const hdr = new TableRow({ tableHeader: true, children: ["Step", "What I did", "Why"].map((t, i) =>
   new TableCell({ width: { size: CW[i], type: WidthType.DXA }, borders: cellBorders, shading: hdrFill,
     margins: { top: 50, bottom: 50, left: 90, right: 90 }, children: [P(t, { bold: true, color: "FFFFFF" })] })) });
 const S = (n, name, loop, what, why) => new TableRow({ cantSplit: true, children: [
   cell([P(`**${n}. ${name}**`, { color: ACCENT }), P(loop, { size: 16, color: MUTED })], 0, "F3F6FA"),
   cell([P(what)], 1), cell([P(why, { italics: true, color: MUTED })], 2)] });
 const steps = new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: CW, rows: [hdr,
-  S(1, "Clean-up", "single pass", "16 kHz; stereo split by channel; silence and noise removed (Silero VAD).", "Only speech reaches the costly models."),
-  S(2, "Speakers", "judge\u00a0≤\u00a05 rounds", "Voice prints (ECAPA) clustered; the judge fixes wrong assignments; clips ≤\u00a015\u00a0s, cut between words.", "Training needs single-speaker clips."),
-  S(3, "Language ID", "before ASR · judge\u00a0≤\u00a05", "VoxLingua107 and Whisper vote; short turns take the speaker's language; unresolved → person.", "The wrong language gives a wrong transcript."),
-  S(4, "Transcription", "maker–checker\u00a0≤\u00a03", "MMS-1b writes, Whisper checks. A gate tests agreement, confidence, script, speech rate, repetition and half words → accept / review / reject, with a reason.", "No bad text enters training silently."),
-  S(5, "Language buckets", "single pass", "Folder + manifest per language and per mix (18 buckets, 56 fields per clip); train / dev / test split by speaker.", "No voice in both train and test."),
-  S(6, "Human review", "ground truth", "Dashboard: listen, ✓ / ✕, fix unsure words; the answer overrides every model.", "A native ear caught loanwords and sister-language mix-ups."),
+  S(1, "Speaker ID", "diarization · judge\u00a0≤\u00a05", "Clean-up (16 kHz, stereo split by channel, silence and noise removed with Silero VAD), then voice prints (ECAPA) clustered; a judge fixes wrong assignments; clips ≤\u00a015\u00a0s, cut between words.", "Speaker first, so language is found per speaker in mixed calls (e.g. English + Hindi)."),
+  S(2, "Language ID", "before ASR · judge\u00a0≤\u00a05", "VoxLingua107 and Whisper vote; short turns take their speaker's language; unresolved cases go to a person.", "The wrong language gives a wrong transcript; a 1 s turn alone is unreliable."),
+  S(3, "Transcript", "maker–checker\u00a0≤\u00a03", "MMS-1b writes, Whisper checks. A gate tests agreement, confidence, script, speech rate, repetition and half words → accept / review / reject + reason.", "No bad text enters training silently."),
+  S(4, "Language categorization", "single pass", "Folder + manifest per language and per mix (18 buckets, 56 fields per clip); train / dev / test split by speaker.", "Usable minutes per language; no voice in both train and test."),
+  S(5, "Human review", "ground truth", "Dashboard: listen, ✓ / ✕, fix unsure words; the answer overrides every model.", "A native ear caught loanwords and sister-language mix-ups."),
 ] });
 
 // links: plain text, not clickable
@@ -86,28 +86,31 @@ const gap = (n = 80) => new Paragraph({ spacing: { after: n }, children: [] });
 const half = Math.floor(W / 2);
 const shot = (file, cap, side) => new TableCell({ width: { size: half, type: WidthType.DXA }, borders: noBorders,
   margins: side === "L" ? { right: 100 } : { left: 100 },
-  children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [img(file, (half - 100) / 1440 * 0.8)] }),
+  children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [img(file, (half - 100) / 1440 * 0.64)] }),
              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 30 }, children: rich(cap, { size: 17, color: MUTED }) })] });
 const shots = new Table({ width: { size: half * 2, type: WidthType.DXA }, columnWidths: [half, half], rows: [new TableRow({ children: [
-  shot("fig_site.png", "**Live site:** results, every bucket, the six steps", "L"),
+  shot("fig_site.png", "**Live site:** results and every language bucket", "L"),
   shot("fig_upload_top.png", "**Check new audio:** upload a call, get a verdict per clip", "R")] })] });
 
 const doc = new Document({
+  numbering: { config: [{ reference: "b", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 280, hanging: 200 } } } }] }] },
   sections: [{
     properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 820, bottom: 700, left: 1008, right: 1008 } } },
     children: [
       new Paragraph({ spacing: { after: 20 }, children: [run("Multilingual ASR Dataset Curation Pipeline", { bold: true, size: 32, color: ACCENT })] }),
       new Paragraph({ spacing: { after: 100 }, children: [run("Gnani.ai intern task · 22 December 2026", { size: 17, color: MUTED })] }),
       new Paragraph({ spacing: { after: 100 }, children: rich(
-        "Turns raw multilingual call audio into **speaker-wise, language-tagged clips with checked transcripts**. Every step has a **maker** (a model), a **checker** (an independent signal) and a **judge** with capped rounds; whatever stays unsure goes to a **person**.") }),
+        "I built a pipeline that turns raw multilingual call audio into **speaker-wise, language-tagged clips with checked transcripts**. In every step a **maker** (a model) is checked by a **checker** (an independent signal) and a **judge** with capped rounds; whatever stays unsure goes to a **person**.") }),
       linkBox, gap(),
       stats,
-      head("Workflow"),
-      figure("fig_workflow.png", W / 1440 * 0.97, 20),
-      head("Six steps: what we did and why"),
+      head("Workflow: five steps, what I did and why"),
       steps,
+      new Paragraph({ spacing: { before: 40 }, children: rich("**Judge rule:** maker → checker → judge; a disagreement triggers a new round with new evidence; rounds are capped, then a person decides.", { size: 17, color: MUTED }) }),
+      head("What I added beyond the brief"),
+      bul("**Measured the loops, then sped them up:** they rescued only 2.4% of clips, so I built a fast mode, 2.4× faster with no extra bad accepts, plus sharding across machines."),
+      bul("**Built the tools around it:** a review dashboard, a mixed-language spotter, and \u201cCheck new audio\u201d, which gives any uploaded call a verdict per clip."),
       head("Result: training-ready speech per language"),
-      figure("fig_buckets.png", W / 1440 * 0.7, 10),
+      figure("fig_buckets.png", W / 1440 * 0.62, 10),
       head("Live site and dashboard"),
       shots,
       new Paragraph({ spacing: { before: 60 }, children: rich(
