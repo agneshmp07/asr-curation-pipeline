@@ -141,23 +141,26 @@
 
 <section class="block soft" id="workflow"><div class="wrap">
   <p class="eyebrow">How it works</p>
-  <h2>Five steps: a maker, a checker and a capped judge</h2>
+  <h2>Six steps: a maker, a checker and a capped judge</h2>
   <p class="lead">No single model is trusted. Each step's answer is checked by an independent signal; when they disagree, the judge tries
-    again with new evidence, and after a few rounds a person decides. Speakers come first, so the language is found per speaker.</p>
+    again with new evidence, and after a few rounds a person decides. After clean-up, speakers come first, so the language is found per speaker.</p>
   <div class="steps">
-    <div class="step"><div class="n">1</div><h3>Speaker ID <span class="tag j">judge ≤ 5</span></h3>
-      <p>Clean-up first: 16 kHz, stereo split by channel, silence and noise dropped (Silero VAD). Then voice prints (ECAPA) are clustered into speakers; clips of up to 15 s are cut in the gap between two words.</p>
+    <div class="step"><div class="n">1</div><h3>Clean-up <span class="tag s">single pass</span></h3>
+      <p>Resample to 16 kHz, split stereo calls by channel, drop silence and noise (Silero VAD).</p>
+      <div class="why"><b>Why:</b> only speech reaches the costly models.</div></div>
+    <div class="step"><div class="n">2</div><h3>Speaker identification <span class="tag j">judge ≤ 5</span></h3>
+      <p>Voice prints (ECAPA) are clustered into speakers; clips of up to 15 s are cut in the gap between two words.</p>
       <div class="why"><b>Why:</b> in a mixed English + Hindi call, knowing who speaks lets the language be found per speaker; training needs single-speaker clips.</div></div>
-    <div class="step"><div class="n">2</div><h3>Language ID <span class="tag j">judge ≤ 5</span></h3>
+    <div class="step"><div class="n">3</div><h3>Language identification <span class="tag j">judge ≤ 5</span></h3>
       <p>VoxLingua107 and Whisper vote before transcription; short turns use their speaker's language; sister languages are flagged, not guessed.</p>
       <div class="why"><b>Why:</b> the wrong language gives a wrong transcript, and a 1-second turn alone is unreliable.</div></div>
-    <div class="step"><div class="n">3</div><h3>Transcript + gate <span class="tag j">maker–checker ≤ 3</span></h3>
+    <div class="step"><div class="n">4</div><h3>Transcript + gate <span class="tag j">maker–checker ≤ 3</span></h3>
       <p>MMS-1b writes, Whisper checks. The gate looks at agreement, confidence, script, speaking rate, repetition and half words.</p>
       <div class="why"><b>Why:</b> no wrong or invented text enters training silently.</div></div>
-    <div class="step"><div class="n">4</div><h3>Language categorization <span class="tag s">single pass</span></h3>
+    <div class="step"><div class="n">5</div><h3>Language categorization <span class="tag s">single pass</span></h3>
       <p>A folder and manifest per language and per mix (Hinglish, Tanglish …), 56 metadata fields per clip, split by speaker.</p>
       <div class="why"><b>Why:</b> no voice is in both train and test.</div></div>
-    <div class="step"><div class="n">5</div><h3>Human review <span class="tag s">ground truth</span></h3>
+    <div class="step"><div class="n">6</div><h3>Human review <span class="tag s">ground truth</span></h3>
       <p>Listen, mark ✓ / ✕, fill in highlighted unsure words, set the language. The answer overrides every model.</p>
       <div class="why"><b>Why:</b> a native ear caught loanwords and sister-language mix-ups the models missed.</div></div>
   </div>

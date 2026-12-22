@@ -10,7 +10,7 @@ const FONT = "Arial", BODY = 19; // 9.5 pt
 const W = 11906 - 2 * 720;       // A4 width minus 0.5" margins
 const ACCENT = "1F4E79", MUTED = "5B6773", LINK = "2E6DB4";
 const URL = { site: "https://asr-curation-pipeline.vercel.app",
-  deck: "https://drive.google.com/file/d/1kUw9B8aqiWYHbb6K46L3487tz5IS0rBr/view?usp=sharing",
+  deck: "https://drive.google.com/file/d/1x7UaZquLHpxD6kJGhQxrcOjDHWwRvNWT/view?usp=sharing",
   code: "https://github.com/agneshmp07/asr-curation-pipeline" };
 
 const run = (t, o = {}) => new TextRun({ text: t, font: FONT, size: BODY, ...o });
@@ -40,8 +40,8 @@ const white = { style: BorderStyle.SINGLE, size: 24, color: "FFFFFF" };
 const statW = Math.floor(W / 4);
 const stat = (big, small, color) => new TableCell({
   width: { size: statW, type: WidthType.DXA }, shading: { type: ShadingType.CLEAR, fill: "EEF3F8", color: "auto" },
-  borders: { top: white, bottom: white, left: white, right: white }, margins: { top: 80, bottom: 80, left: 140, right: 100 },
-  children: [new Paragraph({ children: [run(big, { bold: true, size: 34, color })] }),
+  borders: { top: white, bottom: white, left: white, right: white }, margins: { top: 50, bottom: 50, left: 140, right: 100 },
+  children: [new Paragraph({ children: [run(big, { bold: true, size: 28, color })] }),
              new Paragraph({ children: [run(small, { size: 17, color: MUTED })] })] });
 const stats = new Table({ width: { size: statW * 4, type: WidthType.DXA }, columnWidths: [statW, statW, statW, statW],
   rows: [new TableRow({ children: [
@@ -51,28 +51,34 @@ const stats = new Table({ width: { size: statW * 4, type: WidthType.DXA }, colum
     stat("2.4×", "faster in fast mode, no extra bad accepts", ACCENT)] })] });
 
 
-// six steps as a table: step | what we did | why
-const CW = [2000, 4800, W - 6800];
+// six steps as a table: step | what I did | why | why in this order
+const CW = [1700, 3500, 2150, W - 7350];
 const hdrFill = { type: ShadingType.CLEAR, fill: ACCENT, color: "auto" };
 const line = { style: BorderStyle.SINGLE, size: 4, color: "D5DDE6" };
 const cellBorders = { top: line, bottom: line, left: none, right: none };
 const cell = (kids, i, fill) => new TableCell({ width: { size: CW[i], type: WidthType.DXA }, borders: cellBorders,
   shading: fill ? { type: ShadingType.CLEAR, fill, color: "auto" } : undefined,
-  margins: { top: 50, bottom: 50, left: 90, right: 90 }, children: kids });
-const P = (s, o = {}) => new Paragraph({ children: rich(s, { size: 18, ...o }) });
-const hdr = new TableRow({ tableHeader: true, children: ["Step", "What I did", "Why"].map((t, i) =>
+  margins: { top: 45, bottom: 45, left: 80, right: 80 }, children: kids });
+const P = (s, o = {}) => new Paragraph({ children: rich(s, { size: 17, ...o }) });
+const hdr = new TableRow({ tableHeader: true, children: ["Step", "What I did", "Why", "Why in this order"].map((t, i) =>
   new TableCell({ width: { size: CW[i], type: WidthType.DXA }, borders: cellBorders, shading: hdrFill,
-    margins: { top: 50, bottom: 50, left: 90, right: 90 }, children: [P(t, { bold: true, color: "FFFFFF" })] })) });
-const S = (n, name, loop, what, why) => new TableRow({ cantSplit: true, children: [
-  cell([P(`**${n}. ${name}**`, { color: ACCENT }), P(loop, { size: 16, color: MUTED })], 0, "F3F6FA"),
-  cell([P(what)], 1), cell([P(why, { italics: true, color: MUTED })], 2)] });
+    margins: { top: 45, bottom: 45, left: 80, right: 80 }, children: [P(t, { bold: true, color: "FFFFFF" })] })) });
+const S = (n, name, loop, what, why, order) => new TableRow({ cantSplit: true, children: [
+  cell([P(`**${n}. ${name}**`, { color: ACCENT }), P(loop, { size: 15, color: MUTED })], 0, "F3F6FA"),
+  cell([P(what)], 1), cell([P(why, { italics: true, color: MUTED })], 2), cell([P(order)], 3, "FBF6EC")] });
 const steps = new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: CW, rows: [hdr,
-  S(1, "Clean-up", "single pass", "Resample to 16 kHz, split stereo calls by channel, remove silence and noise (Silero VAD).", "Only speech reaches the costly models."),
-  S(2, "Speaker identification", "diarization · judge\u00a0≤\u00a05", "ECAPA voice prints clustered; a judge fixes wrong assignments; clips ≤\u00a015\u00a0s, cut between words.", "Speaker first, so language is found per speaker in mixed calls (e.g. English + Hindi)."),
-  S(3, "Language identification", "before ASR · judge\u00a0≤\u00a05", "VoxLingua107 and Whisper vote; short turns take their speaker's language; unresolved cases go to a person.", "The wrong language gives a wrong transcript; a 1 s turn alone is unreliable."),
-  S(4, "Transcript", "maker–checker\u00a0≤\u00a03", "MMS-1b writes, Whisper checks. A gate tests agreement, confidence, script, speech rate, repetition and half words → accept / review / reject + reason.", "No bad text enters training silently."),
-  S(5, "Language categorization", "single pass", "Folder + manifest per language and mix (18 buckets, 56 fields per clip); train/dev/test split by speaker.", "Usable minutes per language; no voice in both train and test."),
-  S(6, "Human review", "ground truth", "Dashboard: listen, ✓ / ✕, fix unsure words; the answer overrides every model.", "A native ear caught loanwords and sister-language mix-ups."),
+  S(1, "Clean-up", "single pass", "Resample to 16 kHz, split stereo calls by channel, remove silence and noise (Silero VAD).", "Only speech reaches the costly models.",
+    "**First:** later models are slow and confused by silence and noise, so those go first."),
+  S(2, "Speaker identification", "diarization · judge\u00a0≤\u00a05", "ECAPA voice prints clustered; a judge fixes wrong assignments; clips ≤\u00a015\u00a0s, cut between words.", "Training needs single-speaker clips.",
+    "**Before language:** one voice per clip first, so each speaker in a mixed English + Hindi call gets their own language."),
+  S(3, "Language identification", "before ASR · judge\u00a0≤\u00a05", "VoxLingua107 and Whisper vote from the sound; short turns take their speaker's language.", "A 1 s turn alone is unreliable.",
+    "**Before transcript:** the transcriber loads one model per language (MMS); the wrong one writes nonsense."),
+  S(4, "Transcript", "maker–checker\u00a0≤\u00a03", "MMS-1b writes, Whisper checks. A gate tests agreement, confidence, script, speech rate, repetition, half words → accept / review / reject + reason.", "No bad text enters training silently.",
+    "**Before categorization:** mixes like Hinglish and a wrong script only show in the text."),
+  S(5, "Language categorization", "single pass", "Folder + manifest per language and mix (18 buckets, 56 fields per clip); train/dev/test split by speaker.", "Usable minutes per language; no voice in both train and test.",
+    "**After transcript:** step 3 picks the model from sound; here the text confirms the language or mix, and only passed clips are filed."),
+  S(6, "Human review", "ground truth", "Dashboard: listen, ✓ / ✕, fix unsure words; the answer overrides every model.", "A native ear caught loanwords and sister-language mix-ups.",
+    "**Last:** a person sees only clips still unsure after every automatic check; the answer is final."),
 ] });
 
 // links: plain text, not clickable
@@ -80,14 +86,14 @@ const linkBox = new Table({ width: { size: W, type: WidthType.DXA }, columnWidth
   new TableCell({ width: { size: W, type: WidthType.DXA }, borders: noBorders, shading: { type: ShadingType.CLEAR, fill: "EEF3F8", color: "auto" },
     margins: { top: 80, bottom: 80, left: 160, right: 160 }, children: [
       new Paragraph({ spacing: { after: 30 }, children: [run("Live site:  ", { bold: true }), run("https://asr-curation-pipeline.vercel.app", { color: ACCENT })] }),
-      new Paragraph({ children: [run("Deck (Google Drive):  ", { bold: true }), run("https://drive.google.com/file/d/1kUw9B8aqiWYHbb6K46L3487tz5IS0rBr/view", { color: ACCENT })] })] })] })] });
+      new Paragraph({ children: [run("Deck (Google Drive):  ", { bold: true }), run("https://drive.google.com/file/d/1x7UaZquLHpxD6kJGhQxrcOjDHWwRvNWT/view", { color: ACCENT })] })] })] })] });
 const gap = (n = 80) => new Paragraph({ spacing: { after: n }, children: [] });
 
 // two screenshots
 const half = Math.floor(W / 2);
 const shot = (file, cap, side) => new TableCell({ width: { size: half, type: WidthType.DXA }, borders: noBorders,
   margins: side === "L" ? { right: 100 } : { left: 100 },
-  children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [img(file, (half - 100) / 1440 * 0.56)] }),
+  children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [img(file, (half - 100) / 1440 * 0.52)] }),
              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 30 }, children: rich(cap, { size: 17, color: MUTED }) })] });
 const shots = new Table({ width: { size: half * 2, type: WidthType.DXA }, columnWidths: [half, half], rows: [new TableRow({ children: [
   shot("fig_site.png", "**Live site:** results and every language bucket", "L"),
@@ -104,8 +110,8 @@ const doc = new Document({
         "I built a pipeline that turns raw multilingual call audio into **speaker-wise, language-tagged clips with checked transcripts**. In every step a **maker** (a model) is checked by a **checker** (an independent signal) and a **judge** with capped rounds; whatever stays unsure goes to a **person**.") }),
       linkBox, gap(),
       stats,
-      head("Workflow"),
-      figure("fig_workflow.png", W / 1440 * 0.92, 40),
+      head("Workflow: what I did, and why each step is in this order"),
+      figure("fig_workflow.png", W / 1440 * 0.84, 30),
       steps,
       head("What I added beyond the brief"),
       bul("**Fast mode:** the loops rescued only 2.4% of clips, so I made a mode 2.4× faster (no extra bad accepts) + sharding."),

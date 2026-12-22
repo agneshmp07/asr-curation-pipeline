@@ -1,4 +1,4 @@
-﻿// Deck: language-bucket chart up front, then the five-step workflow, results, limits.
+﻿// Deck: language-bucket chart up front, then the six-step workflow, results, limits.
 const pptxgen = require("pptxgenjs");
 const { applyTheme } = require(process.env.SKILL + "/scripts/apply_theme.js");
 
@@ -76,44 +76,67 @@ T(s, "18 buckets in all, one per language and per language mix. Train / dev / te
 // 3 Workflow
 pres.addSection({ title: "Workflow" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Workflow" });
-s.addText("Five steps, each a maker, a checker and a capped judge", { placeholder: "title" });
-const steps = [["Speaker ID", "judge ≤ 5"], ["Language ID", "judge ≤ 5"], ["Transcript", "maker–checker ≤ 3"],
-  ["Language categorization", "single pass"], ["Human review", "ground truth"]];
+s.addText("Six steps, each a maker, a checker and a capped judge", { placeholder: "title" });
+const steps = [["Clean-up", "single pass"], ["Speaker identification", "judge ≤ 5"], ["Language identification", "judge ≤ 5"],
+  ["Transcript", "maker–checker ≤ 3"], ["Language categorization", "single pass"], ["Human review", "ground truth"]];
 steps.forEach(([name, tag], i) => {
-  const x = 0.6 + i * 2.48;
-  card(s, x, 1.9, 2.2, 2.2);
+  const x = 0.6 + i * 2.07;
+  card(s, x, 1.9, 1.8, 2.2);
   s.addShape(pres.shapes.OVAL, { x: x + 0.2, y: 2.1, w: 0.55, h: 0.55, fill: { color: C.accent1 }, line: { color: C.accent1 } });
   T(s, String(i + 1), { x: x + 0.2, y: 2.1, w: 0.55, h: 0.55, fontSize: 18, bold: true, color: C.background1, align: "center", valign: "middle" });
-  T(s, name, { x: x + 0.2, y: 2.85, w: 1.9, h: 0.7, fontSize: 17, bold: true, color: C.text2 });
-  T(s, tag, { x: x + 0.2, y: 3.6, w: 1.9, h: 0.35, fontSize: 12, bold: true, color: i === 4 || tag === "single pass" ? C.accent3 : C.accent2 });
-  if (i < 4) T(s, "→", { x: x + 2.2, y: 2.7, w: 0.28, h: 0.5, fontSize: 20, color: C.accent1, align: "center" });
+  T(s, name, { x: x + 0.15, y: 2.8, w: 1.6, h: 0.75, fontSize: 15, bold: true, color: C.text2 });
+  T(s, tag, { x: x + 0.15, y: 3.6, w: 1.6, h: 0.35, fontSize: 12, bold: true, color: i === 5 || tag === "single pass" ? C.accent3 : C.accent2 });
+  if (i < 5) T(s, "→", { x: x + 1.8, y: 2.7, w: 0.27, h: 0.5, fontSize: 20, color: C.accent1, align: "center" });
 });
 card(s, 0.6, 4.6, 12.1, 2.1, "FFF4DE");
 T(s, [
   { text: "The judge rule", options: { bold: true, color: C.accent2, breakLine: true } },
   { text: "Maker answers, checker answers, judge decides. On disagreement the next round changes the evidence (wider context, another language, more edge audio, a split at a pause).", options: { breakLine: true } },
   { text: "Rounds are capped (3–5); what is still unsure goes to a human. A disagreement is never auto-accepted.", options: { breakLine: true } },
-  { text: "Speakers come first, so I can find the language per speaker in a mixed call (e.g. English + Hindi)." },
+  { text: "After clean-up, speakers come first, so I can find the language per speaker in a mixed call (e.g. English + Hindi)." },
 ], { x: 0.9, y: 4.8, w: 11.5, h: 1.8, fontSize: 16, paraSpaceAfter: 6 });
+
+// 3b Why this order
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Workflow" });
+s.addText("Why each step is in this order", { placeholder: "title" });
+{
+  const bd = { type: "solid", pt: 0.75, color: "D8E0E8" };
+  const H = t => ({ text: t, options: { fontSize: 14, bold: true, color: C.background1, fill: { color: THEME.colors.accent1 }, margin: 0.08, border: bd } });
+  const order = [
+    ["1  Clean-up", "First", "Later models are slow and get confused by silence and noise, so those are removed before anything else."],
+    ["2  Speaker identification", "Before language", "A clip must hold one voice before it can get one language; in a mixed English + Hindi call each speaker gets their own."],
+    ["3  Language identification", "Before transcript", "The transcriber loads one model per language (MMS adapters); with the wrong language it writes confident nonsense."],
+    ["4  Transcript", "Before categorization", "Mixes like Hinglish (English words inside Hindi) and a wrong script only show up in the text."],
+    ["5  Language categorization", "After transcript", "Step 3 only picks the model from the sound; here the text confirms the language or mix, and only clips that passed the gate are filed."],
+    ["6  Human review", "Last", "A person sees only clips still unsure after every automatic check, so review time goes where it is needed; the answer is final."],
+  ];
+  s.addTable([[H("Step"), H("Where"), H("Why it comes here")],
+    ...order.map(([a, b, c], i) => [
+      { text: a, options: { fontSize: 14, bold: true, color: THEME.colors.accent1, fill: { color: i % 2 ? "F3F6FA" : "FFFFFF" }, margin: 0.08, border: bd } },
+      { text: b, options: { fontSize: 14, bold: true, color: THEME.colors.accent2, fill: { color: i % 2 ? "F3F6FA" : "FFFFFF" }, margin: 0.08, border: bd } },
+      { text: c, options: { fontSize: 14, fill: { color: i % 2 ? "F3F6FA" : "FFFFFF" }, margin: 0.08, border: bd } }])],
+    { x: 0.6, y: 1.45, w: 12.1, colW: [3.1, 2.2, 6.8], rowH: 0.72, valign: "middle" });
+}
 
 // 4 Steps 1-3
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Workflow" });
-s.addText("Steps 1–2: find the speakers, then name the language", { placeholder: "title" });
+s.addText("Steps 1–3: clean up, identify speakers, then the language", { placeholder: "title" });
 const col3 = [
-  ["1  Speaker ID", "Clean-up first: 16 kHz mono, stereo split by channel, Silero VAD drops silence and noise. Then ECAPA voice prints are clustered; the judge moves misassigned pieces and merges duplicate speakers. Clips ≤ 15 s, cut between two words.", "Speaker first: in a mixed English + Hindi call, knowing who speaks lets me find the language per speaker."],
-  ["2  Language ID", "VoxLingua107 and Whisper vote before transcription. Short turns use their speaker's language. Disagreement → wider context → try each candidate → code-mix check → human.", "A 1-second turn alone is unreliable."],
+  ["1  Clean-up", "16 kHz mono; stereo calls split by channel; Silero VAD drops silence and noise.", "Only speech reaches the costly models."],
+  ["2  Speaker identification", "ECAPA voice prints, clustered; the judge moves misassigned pieces and merges duplicate speakers. Clips ≤ 15 s, cut between two words.", "Speaker first: in a mixed English + Hindi call, knowing who speaks lets me find the language per speaker."],
+  ["3  Language identification", "VoxLingua107 and Whisper vote before transcription. Short turns use their speaker's language. Disagreement → wider context → try each candidate → code-mix check → human.", "A 1-second turn alone is unreliable."],
 ];
 col3.forEach(([h, what, why], i) => {
-  const x = 0.6 + i * 6.15;
-  card(s, x, 1.5, 5.95, 4.6);
-  T(s, h, { x: x + 0.3, y: 1.75, w: 5.35, h: 0.5, fontSize: 20, bold: true, color: C.accent1 });
-  T(s, what, { x: x + 0.3, y: 2.45, w: 5.35, h: 2.4, fontSize: 17 });
-  T(s, [{ text: "Why: ", options: { bold: true } }, { text: why, options: { italic: true } }], { x: x + 0.3, y: 5.0, w: 5.35, h: 0.9, fontSize: 15, color: C.text2 });
+  const x = 0.6 + i * 4.1;
+  card(s, x, 1.5, 3.85, 4.6);
+  T(s, h, { x: x + 0.3, y: 1.75, w: 3.3, h: 0.75, fontSize: 19, bold: true, color: C.accent1 });
+  T(s, what, { x: x + 0.3, y: 2.55, w: 3.3, h: 2.35, fontSize: 16 });
+  T(s, [{ text: "Why: ", options: { bold: true } }, { text: why, options: { italic: true } }], { x: x + 0.3, y: 4.95, w: 3.3, h: 1.05, fontSize: 15, color: C.text2 });
 });
 
 // 5 Step 4
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Workflow" });
-s.addText("Step 3: transcribe, check, then a quality gate", { placeholder: "title" });
+s.addText("Step 4: transcribe, check, then a quality gate", { placeholder: "title" });
 T(s, [
   { text: "Maker: MMS-1b (Indic languages). Checker: Whisper.", options: { bullet: true, breakLine: true } },
   { text: "Retries: more edge audio (never into a neighbour), the second language, a split at a pause.", options: { bullet: true, breakLine: true } },
@@ -133,14 +156,14 @@ gate.forEach(([h, d], i) => {
 });
 T(s, "Gate output for every clip", { x: 0.6, y: 4.95, w: 5.6, h: 0.35, fontSize: 13, color: C.accent5 });
 
-// 6 Steps 4-5
+// 6 Steps 5-6
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Workflow" });
-s.addText("Steps 4–5: language categorization and human review", { placeholder: "title" });
+s.addText("Steps 5–6: language categorization and human review", { placeholder: "title" });
 T(s, [
-  { text: "4  Language categorization", options: { bold: true, color: C.accent1, fontSize: 19, breakLine: true } },
+  { text: "5  Language categorization", options: { bold: true, color: C.accent1, fontSize: 19, breakLine: true } },
   { text: "Folder + manifest per language and per mix (Hinglish, Tanglish, Bengali + Hindi …); 56 metadata fields per clip; train / dev / test split by speaker.", options: { breakLine: true } },
   { text: " ", options: { breakLine: true, fontSize: 8 } },
-  { text: "5  Human review", options: { bold: true, color: C.accent1, fontSize: 19, breakLine: true } },
+  { text: "6  Human review", options: { bold: true, color: C.accent1, fontSize: 19, breakLine: true } },
   { text: "Listen, ✓ / ✕, fill in highlighted unsure words, set the language. A native Kannada check caught sister languages read as mixing, loanwords and half words; all fixed.", options: { breakLine: true } },
   { text: " ", options: { breakLine: true, fontSize: 8 } },
   { text: "＋ Check new audio", options: { bold: true, color: C.accent1, fontSize: 19, breakLine: true } },
