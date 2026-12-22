@@ -1,0 +1,8 @@
+# Audio, transcripts and model weights never go in the repo.
+out*/
+models/
+*.wav
+*.zip
+__pycache__/
+node_modules/
+.vercel

@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASR dataset curation – dashboard</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --surface: #ffffff; --line: #e4e4e0; --grid: #ececea;
+    --text: #191919; --text-2: #666666; --accent: #257de0;
+    --good: #0aac23; --warn: #fbb315; --crit: #dc3c3d;
+    --good-ink: #006c10; --warn-ink: #8a5a00; --crit-ink: #b42324;
+    --chip: #f0f0ee; --sel: #eaf2fc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111111; --surface: #191919; --line: #2c2c2c; --grid: #262626;
+      --text: #efefef; --text-2: #9c9c9c; --accent: #338ced;
+      --good-ink: #53c556; --warn-ink: #fbb315; --crit-ink: #ef7d7e;
+      --chip: #242424; --sel: #1d2a3a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", "Nirmala UI", sans-serif; }
+  header { padding: 24px 32px 8px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+  h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+  .sub { color: var(--text-2); }
+  main { padding: 8px 32px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+  .kpi .label { color: var(--text-2); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+  .kpi .value { font-size: 28px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi .note { color: var(--text-2); font-size: 12.5px; }
+  .charts { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .legend { display: flex; gap: 16px; color: var(--text-2); font-size: 13px; margin: -4px 0 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .bars { display: grid; gap: 8px; }
+  .brow { display: grid; grid-template-columns: 150px 1fr 64px; align-items: center; gap: 10px; }
+  .brow .name { color: var(--text); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brow .val { color: var(--text-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .track { display: flex; gap: 2px; height: 18px; border-left: 1px solid var(--line); }
+  .seg { height: 100%; min-width: 2px; cursor: default; }
+  .seg:first-child { border-radius: 0; } .seg:last-child { border-radius: 0 4px 4px 0; }
+  .seg:hover { filter: brightness(1.1); }
+  details { margin-top: 12px; color: var(--text-2); font-size: 13px; }
+  details table { margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--text-2); font-weight: 500; font-size: 12.5px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .chips { display: flex; gap: 4px; }
+  button, select, input { font: inherit; color: var(--text); }
+  .chip { border: 1px solid var(--line); background: var(--chip); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
+  select, input[type=search] { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+  input[type=search] { min-width: 220px; }
+  label.tog { display: inline-flex; gap: 6px; align-items: center; color: var(--text-2); }
+  .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+  .btn:hover { border-color: var(--text-2); }
+  .browser { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+  #rows tr { cursor: pointer; }
+  #rows tr:hover { background: var(--chip); }
+  #rows tr.sel { background: var(--sel); }
+  .tx { max-width: 520px; }
+  .tx div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; white-space: nowrap; }
+  .badge.accept { color: var(--good-ink); } .badge.review { color: var(--warn-ink); } .badge.reject { color: var(--crit-ink); }
+  .ico { width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; }
+  .ico.accept { background: var(--good); } .ico.review { background: var(--warn); color: #0b0b0b; } .ico.reject { background: var(--crit); }
+  .play { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+  .mark { display: inline-flex; gap: 4px; }
+  .mark button { width: 28px; height: 26px; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; cursor: pointer; }
+  .mark button.on.yes { background: var(--good); border-color: var(--good); color: #fff; }
+  .mark button.on.no { background: var(--crit); border-color: var(--crit); color: #fff; }
+  .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; color: var(--text-2); }
+  #detail { position: sticky; top: 16px; }
+  #detail .empty { color: var(--text-2); }
+  #detail audio { width: 100%; margin: 8px 0 12px; }
+  .big { font-size: 17px; line-height: 1.6; margin: 4px 0 12px; word-break: break-word; }
+  .muted { color: var(--text-2); font-size: 12.5px; }
+  .kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 10px; font-size: 13px; margin-top: 10px; }
+  .kv div:nth-child(odd) { color: var(--text-2); }
+  .reasons { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+  #reasonBars .brow { grid-template-columns: 210px 1fr 40px; }
+  .clipwrap { overflow-x: auto; }
+  .judges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .judges h3 { font-size: 13.5px; margin: 0 0 10px; font-weight: 600; }
+  .judges .brow { grid-template-columns: 175px 1fr 36px; }
+  .log { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--text-2); }
+  @media (max-width: 1100px) { .judges { grid-template-columns: 1fr; } }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 14px; align-items: center; }
+  .tab { border: 1px solid transparent; background: none; border-radius: 8px; padding: 6px 14px; cursor: pointer; color: var(--text-2); font-weight: 500; }
+  .tab:hover { color: var(--text); background: var(--chip); }
+  .tab[aria-selected="true"] { color: var(--text); background: var(--surface); border-color: var(--line); }
+  .tab .n { font-size: 11.5px; color: var(--text-2); margin-left: 4px; }
+  #saveState { margin-left: auto; }
+  .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .view[hidden] { display: none; }
+  .banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--surface)); border-radius: 10px; padding: 10px 14px; }
+  .tag { font-size: 11.5px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--text-2); white-space: nowrap; display: inline-block; }
+  .tag.mix { border-color: var(--accent); color: var(--accent); }
+  .play.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(560px, 92vw); background: var(--text); color: var(--surface);
+           border-radius: 10px; padding: 10px 16px; font-size: 13.5px; box-shadow: 0 6px 24px rgba(0,0,0,.25); display: none; z-index: 20; }
+  .listen { max-width: 860px; width: 100%; margin: 0 auto; }
+  .lhead { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .progress { height: 6px; background: var(--chip); border-radius: 3px; margin: 12px 0 18px; overflow: hidden; }
+  .progress div { height: 100%; background: var(--good); width: 0; transition: width .2s; }
+  .lplay { display: flex; gap: 14px; align-items: center; margin: 14px 0; }
+  .bigplay { width: 56px; height: 56px; flex: none; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 22px; cursor: pointer; }
+  .lplay audio { flex: 1; min-width: 0; }
+  .ltext { font-size: 22px; line-height: 1.7; margin: 6px 0 14px; word-break: break-word; }
+  .lmark { display: flex; gap: 10px; margin: 16px 0 6px; flex-wrap: wrap; }
+  .lmark button { flex: 1; min-width: 150px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 15px; font-weight: 600; }
+  .lmark button.yes:hover, .lmark button.yes.on { background: var(--good); border-color: var(--good); color: #fff; }
+  .lmark button.no:hover, .lmark button.no.on { background: var(--crit); border-color: var(--crit); color: #fff; }
+  .lnav { display: flex; justify-content: space-between; margin-top: 14px; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: 12px ui-monospace, monospace; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  @media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .unsure { font: inherit; color: inherit; background: color-mix(in srgb, var(--warn) 22%, transparent); border: 0;
+            border-bottom: 2px dashed var(--warn); border-radius: 4px 4px 0 0; padding: 0 3px; cursor: pointer; }
+  .unsure sup { font-size: 10px; color: var(--warn-ink); margin-left: 1px; font-weight: 700; }
+  .unsure.fixed { background: color-mix(in srgb, var(--good) 20%, transparent); border-bottom: 2px solid var(--good); }
+  .unsure.fixed sup { color: var(--good-ink); }
+  input.wordfix { font: inherit; padding: 0 4px; border: 2px solid var(--accent); border-radius: 4px; background: var(--surface); }
+  .tag.fixed { border-color: var(--good); color: var(--good-ink); }
+  .ask { border-left: 3px solid var(--warn); padding: 6px 10px; margin: 8px 0; background: color-mix(in srgb, var(--warn) 8%, transparent); border-radius: 0 6px 6px 0; font-size: 13px; }
+  .fixwrap { margin: 8px 0 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .fixform { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--bg); }
+  .fixform textarea { width: 100%; font: inherit; font-size: 16px; line-height: 1.6; padding: 8px; border: 1px solid var(--line); border-radius: 8px;
+                      background: var(--surface); resize: vertical; margin-top: 4px; }
+  .fixrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tip { position: fixed; pointer-events: none; background: var(--surface); border: 1px solid var(--line);
+         box-shadow: 0 4px 16px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; display: none; z-index: 10; }
+  .tip strong { font-variant-numeric: tabular-nums; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } main, header { padding-left: 16px; padding-right: 16px; } .charts, .browser { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 640px) {
+    .kpis { grid-template-columns: minmax(0, 1fr); }
+    .brow, #reasonBars .brow, .judges .brow { grid-template-columns: 110px minmax(0, 1fr) 52px; }
+    h1 { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Multilingual ASR dataset – curation dashboard</h1>
+  <div class="sub" id="subtitle"></div>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="overview">Overview</button>
+    <button class="tab" role="tab" data-view="clips">Clips</button>
+    <button class="tab" role="tab" data-view="listen">Listen &amp; check</button>
+    <button class="tab" role="tab" data-view="mix">Mixed language <span class="n" id="mixCount"></span></button>
+    <span class="muted" id="saveState"></span>
+  </nav>
+</header>
+<main>
+  <div class="banner" id="fileWarn" hidden><strong>Audio can't play when this file is opened directly.</strong>
+    Close this tab and double-click <strong>Open Dashboard.bat</strong> in the asr_pipeline folder.</div>
+  <div class="view" data-view="overview">
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card">
+    <h2>Training-ready speech per language</h2>
+    <div class="muted" style="margin:-6px 0 10px">Accepted minutes per language bucket – how much usable, validated transcript each language gives for training (rejects excluded).</div>
+    <div class="bars" id="bucketBars"></div>
+    <details><summary>Details: clips, review backlog, speakers, train / dev / test (split by speaker)</summary>
+      <div class="clipwrap"><table id="bucketTable"></table></div></details>
+  </section>
+
+  <section class="charts">
+    <div class="card">
+      <h2>Minutes of speech by language</h2>
+      <div class="legend" id="legend"></div>
+      <div class="bars" id="langBars"></div>
+      <details><summary>Show as table</summary><table id="langTable"></table></details>
+    </div>
+    <div class="card">
+      <h2>Why clips were flagged</h2>
+      <div class="muted" style="margin:-6px 0 10px">Number of clips per check that failed (one clip can fail several)</div>
+      <div class="bars" id="reasonBars"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Judge loops – how each decision was settled</h2>
+    <div class="muted" style="margin:-6px 0 12px">Maker answers, checker answers, judge decides; on disagreement the next round changes the evidence. Capped rounds, then a human.</div>
+    <div class="judges">
+      <div><h3>1 · Diarization <span class="muted">(mono files)</span></h3><div class="bars" id="jDiar"></div></div>
+      <div><h3>2 · Language ID <span class="muted">(segments)</span></h3><div class="bars" id="jLid"></div></div>
+      <div><h3>3 · Transcription <span class="muted">(kept from round)</span></h3><div class="bars" id="jAsr"></div></div>
+    </div>
+  </section>
+
+  </div>
+
+  <div class="view" data-view="clips" hidden>
+  <section class="browser">
+    <div class="card">
+      <h2>Clips</h2>
+      <div class="filters">
+        <div class="chips" id="statusChips"></div>
+        <select id="langSel" aria-label="Language"></select>
+        <select id="reasonSel" aria-label="Reason"></select>
+        <select id="mixSel" aria-label="Language mixing"></select>
+        <input type="search" id="q" placeholder="Search text or clip id…">
+        <label class="tog"><input type="checkbox" id="spotOnly"> Spot-check sample only</label>
+        <span style="flex:1"></span>
+        <button class="btn" id="export">Export my checks (CSV)</button>
+      </div>
+      <div class="clipwrap"><table>
+        <thead><tr><th></th><th>Status</th><th>Lang</th><th class="num">Sec</th><th>Transcript</th><th class="num">Conf</th><th>Correct?</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <div class="pager"><span id="count"></span><button class="btn" id="prev">‹ Prev</button><button class="btn" id="next">Next ›</button></div>
+    </div>
+    <div class="card" id="detail"><div class="empty">Click a clip to see and hear it.</div></div>
+  </section>
+  </div>
+
+  <div class="view" data-view="listen" hidden>
+    <section class="card listen">
+      <div class="lhead">
+        <label class="muted">Clips to check&nbsp; <select id="queueSel"></select></label>
+        <span class="muted" id="lprog"></span>
+      </div>
+      <div class="progress" aria-hidden="true"><div id="lbar"></div></div>
+      <div id="lcard"></div>
+      <div class="lnav"><button class="btn" id="lprev">‹ Previous</button><button class="btn" id="lnext">Next ›</button></div>
+      <div class="muted" style="margin-top:14px">Keys: <kbd>Space</kbd> play / pause · <kbd>R</kbd> replay ·
+        <kbd>Y</kbd> correct · <kbd>N</kbd> wrong · <kbd>←</kbd> <kbd>→</kbd> previous / next</div>
+    </section>
+  </div>
+
+  <div class="view" data-view="mix" hidden>
+    <section class="card">
+      <h2>Language mixing – flagged separately</h2>
+      <div class="muted" id="mixIntro" style="margin:-6px 0 14px"></div>
+      <div class="two">
+        <div><h3 style="font-size:13.5px;margin:0 0 10px">Mixed clips, by mix</h3><div class="bars" id="mixBars"></div></div>
+        <div><h3 style="font-size:13.5px;margin:0 0 10px">Recordings, by how languages are used</h3><div class="bars" id="callBars"></div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Mixed clips</h2>
+      <div class="clipwrap"><table id="mixTable"></table></div>
+    </section>
+    <section class="card">
+      <h2>Recordings</h2>
+      <div class="muted" style="margin:-6px 0 10px">Which languages each recording uses and each speaker's main language</div>
+      <div class="clipwrap"><table id="callTable"></table></div>
+    </section>
+  </div>
+</main>
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<audio id="player"></audio>
+
+<script>
+const DATA = /*DATA*/null;
+const C = DATA.clips;
+const LANG = {kn:"Kannada",bn:"Bengali",ta:"Tamil",gu:"Gujarati",hi:"Hindi",en:"English",te:"Telugu",ml:"Malayalam",
+  mr:"Marathi",pa:"Punjabi",or:"Odia",as:"Assamese",ur:"Urdu",ne:"Nepali"};
+const STATUS = {accept:{label:"Accepted",icon:"✓",color:"var(--good)"},review:{label:"Needs review",icon:"!",color:"var(--warn)"},
+  reject:{label:"Rejected",icon:"✕",color:"var(--crit)"}};
+const ORDER = ["accept","review","reject"];
+const WHY = {
+  low_asr_confidence:"The speech model itself was unsure of its text",
+  uncertain_language:"The language detectors were not confident",
+  models_disagree:"Two different speech models wrote different text",
+  possible_overlap:"Two people may be talking at the same time",
+  odd_speaking_rate:"Too many or too few letters for the clip's length",
+  wrong_script:"Text is in the wrong alphabet for the language",
+  unexpected_language:"Detected language is not one we expect here",
+  empty:"The model wrote nothing",
+  code_mixed_needs_script_policy:"Mixes English with an Indian language",
+  repetition:"Text repeats itself (a known invented-text pattern)",
+  too_few_chars_for_duration:"Far too little text for the audio – text is missing",
+  too_many_chars_for_duration:"Far too much text for the audio – text was invented",
+  noisy:"Background noise is high",
+  no_speech:"Probably no speech in the clip",
+  speaker_uncertain:"Voice does not clearly match any one speaker",
+  starts_mid_word:"Clip starts half-way through a word",
+  reviewer_rejected:"You marked it as not usable speech",
+  reviewer_says_wrong:"You marked the text as wrong – type the right text with ✎ Fix",
+  hallucination_phrase:"Contains a known invented phrase (e.g. 'thanks for watching')",
+};
+const langName = l => { const [b, m] = l.split("-"); return (LANG[b] || b) + (m ? " + English" : ""); };
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props);
+  kids.forEach(k => e.append(k)); return e; };
+const fmtH = s => (s / 3600).toFixed(2) + " h";
+const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
+const badge = s => el("span", {className: "badge " + s}, el("span", {className: "ico " + s, textContent: STATUS[s].icon}), STATUS[s].label);
+
+// ---- spot-check marks: saved by the dashboard app to out/spot_marks.json, with this browser as backup ----
+const KEY = "asr_spot_marks";
+const marks = JSON.parse(localStorage.getItem(KEY) || "{}");
+let onServer = false;
+const saveState = document.getElementById("saveState");
+async function loadMarks() {
+  try {
+    const r = await fetch("api/marks", {cache: "no-store"});
+    if (r.ok) { Object.assign(marks, await r.json()); onServer = true; }
+  } catch (e) { /* opened without the app */ }
+  showSaved();
+}
+function showSaved(err) {
+  const n = Object.keys(marks).length;
+  const nf = typeof fixes === "undefined" ? 0 : Object.keys(fixes).length;
+  saveState.textContent = err ? "⚠ Could not save to the app – kept in this browser" :
+    `${n} checked · ${nf} fixed · ` + (onServer ? "saved to this computer" : "saved in this browser only");
+}
+function saveMarks() {
+  localStorage.setItem(KEY, JSON.stringify(marks)); renderKpis(); showSaved();
+  if (onServer) fetch("api/marks", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(marks)})
+    .then(r => { if (!r.ok) throw 0; }).catch(() => showSaved(true));
+}
+function setMark(c, v) { marks[c.id] === v ? delete marks[c.id] : marks[c.id] = v; saveMarks(); }
+
+// ---- reviewer fixes: saved by the app to out/corrections.json (pipeline.py treats them as ground truth) ----
+const FKEY = "asr_fixes";
+const fixes = JSON.parse(localStorage.getItem(FKEY) || "{}");
+async function loadFixes() {
+  try { const r = await fetch("api/corrections", {cache: "no-store"}); if (r.ok) Object.assign(fixes, await r.json()); } catch (e) {}
+}
+function saveFixes() {
+  localStorage.setItem(FKEY, JSON.stringify(fixes)); showSaved();
+  if (onServer) fetch("api/corrections", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(fixes)})
+    .then(r => { if (!r.ok) throw 0; }).catch(() => showSaved(true));
+}
+const text = c => fixes[c.id]?.reject ? "(not usable speech)" : fixes[c.id]?.transcript ?? c.transcript;
+const langOf = c => fixes[c.id]?.language || c.language;
+function setFix(c, f, replace = false) {
+  fixes[c.id] = replace ? f : {...(fixes[c.id] || {}), ...f};
+  if (fixes[c.id].reject) fixes[c.id] = {reject: true};
+  fixes[c.id].at = [c.start_s, c.end_s];  // the clip this fix belongs to, in case a re-run renumbers clips
+  // a fix means the model's version was wrong, unless only the language was confirmed
+  if (!marks[c.id] && (f.reject || (f.transcript != null && f.transcript !== c.transcript))) { marks[c.id] = "no"; saveMarks(); }
+  saveFixes();
+}
+// Words to ask the reviewer about: low model confidence, a stray vowel sign, or the first word after a cut inside speech
+const MID = /^[\p{Mn}\p{Mc}]/u;
+const unsureIdx = c => !c.words ? [] : c.words.map(([w, p], i) => (p < DATA.word_unsure || MID.test(w) || (i === 0 && c.cut_start)) ? i : -1).filter(i => i >= 0);
+const askCount = c => unsureIdx(c).length + (c.reasons.includes("uncertain_language") ? 1 : 0);
+function shownWords(c) {  // the model's words, with the reviewer's word fixes, if the word count still matches
+  const ws = c.words.map(x => x[0]), f = fixes[c.id];
+  if (!f || f.transcript == null) return ws;
+  const t = f.transcript.split(/\s+/).filter(Boolean);
+  return t.length === ws.length ? t : null;
+}
+function transcriptView(c, cls, refresh) {
+  const box = el("div", {className: cls});
+  const ws = c.words && !fixes[c.id]?.reject ? shownWords(c) : null;
+  if (!ws) { box.textContent = text(c) || "(empty)"; return box; }
+  const ask = new Set(unsureIdx(c));
+  ws.forEach((w, i) => {
+    if (i) box.append(" ");
+    const changed = w !== c.words[i][0];
+    if (!ask.has(i) && !changed) { box.append(w); return; }
+    const why = i === 0 && c.cut_start ? "This clip was cut inside speech, so the first word may be partial" :
+      MID.test(c.words[i][0]) ? "Starts with half a syllable" : `The model is only ${Math.round(c.words[i][1] * 100)}% sure`;
+    const b = el("button", {className: "unsure" + (changed ? " fixed" : ""), title: (changed ? "Fixed by you. " : why + ". ") + "Click to type the right word"},
+      w, el("sup", {textContent: changed ? "✓" : "?"}));
+    b.onclick = e => { e.stopPropagation(); askWord(c, ws, i, b, refresh); };
+    box.append(b);
+  });
+  return box;
+}
+function askWord(c, ws, i, btn, refresh) {
+  const inp = el("input", {type: "text", value: ws[i], className: "wordfix", size: Math.max(6, ws[i].length + 3)});
+  inp.setAttribute("aria-label", "Type the correct word (leave empty to delete it)");
+  btn.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = save => {
+    if (done) return; done = true;
+    if (save && inp.value.trim() !== ws[i]) {
+      const nw = [...ws]; nw[i] = inp.value.trim();
+      setFix(c, {transcript: nw.filter(Boolean).join(" ")});
+    }
+    refresh();
+  };
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); };
+  inp.onblur = () => finish(true);
+  inp.onclick = e => e.stopPropagation();
+}
+function askLine(c) {  // plain-language questions for the reviewer
+  const n = unsureIdx(c).length, q = [];
+  if (c.reasons.includes("uncertain_language") && !fixes[c.id]?.language)
+    q.push("The models can't tell the language. Which language is it? Use ✎ Fix to set it.");
+  if (n && !fixes[c.id]) q.push(`${n} word${n > 1 ? "s" : ""} the model is unsure of ${n > 1 ? "are" : "is"} highlighted – click to type what you hear.`);
+  return q.length ? el("div", {className: "ask"}, ...q.map(t => el("div", {textContent: t}))) : null;
+}
+function fixPanel(c, refresh) {
+  const wrap = el("div", {className: "fixwrap"});
+  if (fixes[c.id]) wrap.append(el("span", {className: "tag fixed", textContent: fixes[c.id].reject ? "✎ marked not usable" : "✎ fixed by you"}));
+  const open = el("button", {className: "btn", textContent: fixes[c.id] ? "✎ Edit fix" : "✎ Fix text or language"});
+  open.onclick = e => { e.stopPropagation(); wrap.replaceChildren(form()); wrap.querySelector("textarea").focus(); };
+  wrap.append(open);
+  function form() {
+    const ta = el("textarea", {value: fixes[c.id]?.reject ? c.transcript : text(c), rows: 3});
+    ta.setAttribute("aria-label", "Correct transcript");
+    const cur = langOf(c).split("-")[0];
+    const sel = el("select", {}, ...Object.entries(LANG).map(([k, n]) => el("option", {value: k, textContent: n, selected: k === cur})));
+    sel.setAttribute("aria-label", "Language");
+    const mixed = el("input", {type: "checkbox", checked: langOf(c).endsWith("-en")});
+    const btn = (t, cls, fn) => { const b = el("button", {className: "btn " + cls, textContent: t}); b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
+    const kids = [
+      btn("Cancel", "", refresh),
+      btn("Not usable speech", "", () => { setFix(c, {reject: true}, true); refresh(); }),
+      btn("Save fix", "primary", () => { setFix(c, {transcript: ta.value.trim(), language: sel.value + (mixed.checked && sel.value !== "en" ? "-en" : "")}, true); refresh(); }),
+    ];
+    if (fixes[c.id]) kids.unshift(btn("Remove my fix", "", () => { delete fixes[c.id]; saveFixes(); refresh(); }));
+    const f = el("div", {className: "fixform"}, el("div", {className: "muted", textContent: "Type exactly what you hear, in the language's own script"}), ta,
+      el("div", {className: "fixrow"}, el("label", {className: "muted"}, "Language ", sel), el("label", {className: "tog"}, mixed, " mixed with English"),
+        el("span", {style: "flex:1"}), ...kids));
+    f.onkeydown = e => { e.stopPropagation(); if (e.key === "Escape") refresh(); };
+    f.onclick = e => e.stopPropagation();
+    return f;
+  }
+  return wrap;
+}
+
+// ---- toast + audio errors ----
+const toastEl = document.getElementById("toast"); let toastT;
+function toast(msg) { toastEl.textContent = msg; toastEl.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(() => toastEl.style.display = "none", 6000); }
+function audioFailed(c) {
+  toast(location.protocol === "file:" ? "Audio can't play when the page is opened directly – double-click “Open Dashboard.bat” instead."
+    : `Couldn't play ${c.id}: the audio file ${c.audio_path} is missing or unreadable.`);
+}
+
+// ---- KPIs ----
+const tot = sum(C, c => c.duration_s);
+function renderKpis() {
+  const k = document.getElementById("kpis"); k.replaceChildren();
+  k.append(kpi("Speech after cutting silence", fmtH(tot), `${C.length} clips · ${new Set(C.map(c => c.speaker_id)).size} speakers`));
+  for (const s of ORDER) {
+    const d = sum(C.filter(c => c.status === s), c => c.duration_s), n = C.filter(c => c.status === s).length;
+    k.append(kpi(badge(s), Math.round(100 * d / tot) + "%", `${fmtH(d)} · ${n} clips`));
+  }
+  // measured on what the MODEL accepted: a ✓ itself accepts a clip, so the current status would count it twice
+  const acc = C.filter(c => (c.model_status || c.status) === "accept" && marks[c.id]);
+  const ok = acc.filter(c => marks[c.id] === "yes").length;
+  k.append(kpi("Your spot-check: accepted clips correct", acc.length ? Math.round(100 * ok / acc.length) + "%" : "–",
+    acc.length ? `${ok} of ${acc.length} checked were right` : "Listen to clips and mark ✓ / ✕"));
+}
+function kpi(label, value, note) {
+  return el("div", {className: "card kpi"}, el("div", {className: "label"}, label),
+    el("div", {className: "value", textContent: value}), el("div", {className: "note", textContent: note}));
+}
+
+// ---- tooltip ----
+const tip = document.getElementById("tip");
+function hover(node, build) {
+  node.addEventListener("pointermove", e => { tip.replaceChildren(...build()); tip.style.display = "block";
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px"; });
+  node.addEventListener("pointerleave", () => tip.style.display = "none");
+}
+
+// ---- language chart ----
+function renderLangChart() {
+  const main = ["kn","bn","ta","gu","hi","en"].filter(l => C.some(c => c.base_language === l));
+  const groups = {};
+  for (const c of C) { const g = main.includes(c.base_language) ? c.base_language : "other";
+    (groups[g] ||= {accept:0, review:0, reject:0, n:0}); groups[g][c.status] += c.duration_s / 60; groups[g].n++; }
+  const keys = Object.keys(groups).sort((a, b) => a === "other" ? 1 : b === "other" ? -1 :
+    (groups[b].accept + groups[b].review + groups[b].reject) - (groups[a].accept + groups[a].review + groups[a].reject));
+  const max = Math.max(...keys.map(k => groups[k].accept + groups[k].review + groups[k].reject));
+  document.getElementById("legend").replaceChildren(...ORDER.map(s =>
+    el("span", {}, el("span", {className: "sw", style: `background:${STATUS[s].color}`}), STATUS[s].label)));
+  const box = document.getElementById("langBars"); box.replaceChildren();
+  const table = document.getElementById("langTable");
+  table.replaceChildren(el("tr", {}, ...["Language","Clips","Accepted min","Review min","Rejected min","Accepted share"].map((h, i) =>
+    el("th", {className: i ? "num" : "", textContent: h}))));
+  for (const k of keys) {
+    const g = groups[k], t = g.accept + g.review + g.reject, name = k === "other" ? "Other / unclear" : langName(k);
+    const track = el("div", {className: "track"});
+    for (const s of ORDER) if (g[s] > 0) {
+      const seg = el("div", {className: "seg", style: `width:${(100 * g[s] / max).toFixed(2)}%;background:${STATUS[s].color}`});
+      hover(seg, () => [el("div", {}, el("strong", {textContent: g[s].toFixed(1) + " min"}), " " + STATUS[s].label.toLowerCase()),
+        el("div", {className: "muted", textContent: `${name} · ${Math.round(100 * g[s] / t)}% of its speech`})]);
+      track.append(seg);
+    }
+    const row = el("div", {className: "brow"}, el("div", {className: "name", textContent: name}), track,
+      el("div", {className: "val", textContent: t.toFixed(1) + " min"}));
+    row.querySelector(".name").style.cursor = "pointer";
+    row.querySelector(".name").onclick = () => { langSel.value = k === "other" ? "" : k; page = 0; renderRows(); location.hash = "clips"; };
+    box.append(row);
+    table.append(el("tr", {}, el("td", {textContent: name}), ...[g.n, g.accept.toFixed(1), g.review.toFixed(1), g.reject.toFixed(1),
+      Math.round(100 * g.accept / t) + "%"].map(v => el("td", {className: "num", textContent: v}))));
+  }
+}
+
+// ---- reasons chart ----
+function renderReasons() {
+  const cnt = {}; C.forEach(c => c.reasons.forEach(r => cnt[r] = (cnt[r] || 0) + 1));
+  const ks = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]), max = cnt[ks[0]];
+  const box = document.getElementById("reasonBars"); box.replaceChildren();
+  for (const r of ks) {
+    const bar = el("div", {className: "seg", style: `width:${(100 * cnt[r] / max).toFixed(1)}%;background:var(--accent);border-radius:0 4px 4px 0`});
+    hover(bar, () => [el("div", {}, el("strong", {textContent: cnt[r]}), " clips"), el("div", {className: "muted", textContent: WHY[r] || r})]);
+    const row = el("div", {className: "brow"}, el("div", {className: "name", textContent: r.replaceAll("_", " "), title: WHY[r] || r}),
+      el("div", {className: "track"}, bar), el("div", {className: "val", textContent: cnt[r]}));
+    row.querySelector(".name").style.cursor = "pointer";
+    row.querySelector(".name").onclick = () => { reasonSel.value = r; page = 0; renderRows(); location.hash = "clips"; };
+    box.append(row);
+  }
+}
+
+// ---- judge loops + buckets ----
+function barList(id, items, note) {
+  const box = document.getElementById(id); box.replaceChildren();
+  const max = Math.max(1, ...items.map(i => i[1]));
+  for (const [name, n, tipText] of items) {
+    const bar = el("div", {className: "seg", style: `width:${(100 * n / max).toFixed(1)}%;background:var(--accent);border-radius:0 4px 4px 0`});
+    hover(bar, () => [el("div", {}, el("strong", {textContent: n}), " " + note), el("div", {className: "muted", textContent: tipText || name})]);
+    box.append(el("div", {className: "brow"}, el("div", {className: "name", textContent: name, title: tipText || name}),
+      el("div", {className: "track"}, bar), el("div", {className: "val", textContent: n})));
+  }
+}
+function renderJudges() {
+  if (C[0].lid_resolution == null) { document.querySelector(".judges").closest("section").remove(); return; }
+  const files = {}; C.filter(c => c.channel_mode === "mono").forEach(c => files[c.source_file] = c.diar_rounds);
+  const dr = {}; Object.values(files).forEach(r => dr[r] = (dr[r] || 0) + 1);
+  barList("jDiar", Object.keys(dr).sort().map(r => [`stable after ${r} round${r > 1 ? "s" : ""}`, dr[r],
+    r == 1 ? "First answer already consistent" : "Judge moved / merged / folded speakers, then checked again"]), "files");
+  const LID = [["agree", "agreed in round 1", "Both language detectors agreed straight away"],
+    ["speaker_prior", "short clip → speaker", "Under 1.5 s: takes the speaker's language"],
+    ["context", "more context (r2)", "Agreed once neighbouring speech was added"],
+    ["asr_probe", "ASR probe (r3)", "Transcribed in the top-2 languages; the better one won"],
+    ["code_mixed", "code-mixed (r4)", "English mixed with an Indian language – a valid label"],
+    ["unresolved", "unresolved → human", "Still disagreeing after all rounds"]];
+  barList("jLid", LID.map(([k, n, t]) => [n, C.filter(c => c.lid_resolution === k).length, t]).filter(x => x[1]), "segments");
+  const ASR = [["base", "r1 as is"], ["edge_pad", "r2 edge padding"], ["alt_language", "r3 other language"], ["split_at_pause", "r4 split at pause"]];
+  const items = [];
+  for (const [k, n] of ASR) {
+    const g = C.filter(c => c.asr_fix === k); if (!g.length) continue;
+    const ok = g.filter(c => c.asr_agreed).length;
+    items.push([n + " · agreed", ok, "Maker and checker (or the confidence and format checks) passed"]);
+    if (g.length - ok) items.push([n + " · not agreed", g.length - ok, "Best try kept, sent to review"]);
+  }
+  barList("jAsr", items, "segments");
+}
+function renderBuckets() {
+  const t = document.getElementById("bucketTable");
+  if (!DATA.buckets.length) { t.closest("section").remove(); return; }
+  barList("bucketBars", DATA.buckets.filter(b => b.accepted_min > 0).sort((a, b) => b.accepted_min - a.accepted_min)
+    .map(b => [b.bucket === "unknown" ? "Unknown" : langName(b.bucket), b.accepted_min,
+      `${b.accepted_clips} accepted clips · ${b.review_min} min more waiting for review · ${b.speakers} speakers`]), "accepted min");
+  const cols = [["bucket", "Bucket"], ["accepted_clips", "Accepted clips"], ["accepted_min", "Accepted min"], ["review_clips", "Review clips"],
+    ["review_min", "Review min"], ["speakers", "Speakers"], ["conversational_share", "Conversational"], ["train_min", "Train min"], ["dev_min", "Dev min"], ["test_min", "Test min"]];
+  t.replaceChildren(el("tr", {}, ...cols.map(([k, h], i) => el("th", {className: i ? "num" : "", textContent: h}))),
+    ...DATA.buckets.map(b => el("tr", {}, ...cols.map(([k], i) => el("td", {className: i ? "num" : "",
+      textContent: k === "bucket" ? (b[k] === "unknown" ? "Unknown language" : `${langName(b[k])} (${b[k]})`) : k === "conversational_share" ? Math.round(b[k] * 100) + "%" : b[k]})))));
+}
+
+// ---- clip browser ----
+let status = "all", page = 0, selected = null;
+const PER = 40;
+const langSel = document.getElementById("langSel"), reasonSel = document.getElementById("reasonSel"), mixSel = document.getElementById("mixSel");
+const q = document.getElementById("q"), spotOnly = document.getElementById("spotOnly");
+const spotSet = new Set(DATA.spot);
+const player = document.getElementById("player");
+
+function setupFilters() {
+  const chips = document.getElementById("statusChips");
+  for (const s of ["all", ...ORDER]) {
+    const b = el("button", {className: "chip", textContent: s === "all" ? "All" : STATUS[s].label});
+    b.setAttribute("aria-pressed", s === status);
+    b.onclick = () => { status = s; page = 0; chips.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === b)); renderRows(); };
+    chips.append(b);
+  }
+  const langs = [...new Set(C.map(c => c.base_language))].sort((a, b) =>
+    C.filter(c => c.base_language === b).length - C.filter(c => c.base_language === a).length);
+  langSel.append(el("option", {value: "", textContent: "All languages"}), ...langs.map(l => el("option", {value: l, textContent: langName(l)})));
+  const rs = [...new Set(C.flatMap(c => c.reasons))].sort();
+  reasonSel.append(el("option", {value: "", textContent: "Any reason"}), ...rs.map(r => el("option", {value: r, textContent: r.replaceAll("_", " ")})));
+  const mixes = [...new Set(C.map(c => c.mix).filter(Boolean))].sort();
+  mixSel.append(el("option", {value: "", textContent: "Any mixing"}), el("option", {value: "*", textContent: "Mixed language only"}),
+    ...mixes.map(m => el("option", {value: m, textContent: m})));
+  mixSel.hidden = !DATA.has_mix;
+  [langSel, reasonSel, mixSel, spotOnly].forEach(x => x.onchange = () => { page = 0; renderRows(); });
+  q.oninput = () => { page = 0; renderRows(); };
+  document.getElementById("prev").onclick = () => { page = Math.max(0, page - 1); renderRows(); };
+  document.getElementById("next").onclick = () => { page++; renderRows(); };
+  document.getElementById("export").onclick = exportCsv;
+}
+
+function filtered() {
+  const t = q.value.trim().toLowerCase();
+  return C.filter(c => (status === "all" || c.status === status) && (!langSel.value || c.base_language === langSel.value)
+    && (!reasonSel.value || c.reasons.includes(reasonSel.value)) && (!spotOnly.checked || spotSet.has(c.id))
+    && (!mixSel.value || (mixSel.value === "*" ? c.mix : c.mix === mixSel.value))
+    && (!t || c.id.toLowerCase().includes(t) || (text(c) || "").toLowerCase().includes(t)));
+}
+
+function markButtons(c) {
+  const box = el("span", {className: "mark"});
+  for (const [v, txt, title] of [["yes", "✓", "Transcript is correct"], ["no", "✕", "Transcript is wrong"]]) {
+    const b = el("button", {className: v + (marks[c.id] === v ? " on" : ""), textContent: txt, title});
+    b.setAttribute("aria-label", title);
+    b.onclick = e => { e.stopPropagation(); setMark(c, v); renderRows(); if (selected === c.id) showDetail(c); };
+    box.append(b);
+  }
+  return box;
+}
+
+let playing = null;
+function play(c) {
+  if (playing === c && !player.paused) { player.pause(); return; }
+  if (playing !== c) { playing = c; player.src = c.audio_path; }
+  player.play().catch(() => {});
+}
+function playIcons() {
+  document.querySelectorAll(".play[data-id]").forEach(b => { const on = playing && b.dataset.id === playing.id && !player.paused;
+    b.textContent = on ? "❚❚" : "▶"; b.classList.toggle("on", on); b.title = on ? "Pause" : "Play"; });
+}
+["play", "pause", "ended"].forEach(ev => player.addEventListener(ev, playIcons));
+player.addEventListener("error", () => { if (playing) audioFailed(playing); playIcons(); });
+
+function renderRows() {
+  const list = filtered(), pages = Math.max(1, Math.ceil(list.length / PER));
+  page = Math.min(page, pages - 1);
+  const body = document.getElementById("rows"); body.replaceChildren();
+  for (const c of list.slice(page * PER, page * PER + PER)) {
+    const p = el("button", {className: "play", textContent: "▶", title: "Play"});
+    p.dataset.id = c.id;
+    p.setAttribute("aria-label", "Play " + c.id);
+    p.onclick = e => { e.stopPropagation(); play(c); };
+    const lang = el("td", {}, langName(langOf(c)));
+    if (fixes[c.id]) lang.append(el("br"), el("span", {className: "tag fixed", textContent: "✎ fixed"}));
+    else if (askCount(c)) lang.append(el("br"), el("span", {className: "tag", textContent: `? ${askCount(c)} to check`, title: "The model is unsure – open the clip to help"}));
+    if (c.mix) lang.append(el("br"), el("span", {className: "tag mix", textContent: c.mix, title: "Mixed language"}));
+    const tr = el("tr", {className: c.id === selected ? "sel" : ""}, el("td", {}, p), el("td", {}, badge(c.status)), lang, el("td", {className: "num", textContent: c.duration_s.toFixed(1)}),
+      el("td", {className: "tx"}, el("div", {textContent: text(c) || "(empty)"})),
+      el("td", {className: "num", textContent: c.asr_confidence.toFixed(2)}), el("td", {}, markButtons(c)));
+    tr.onclick = () => { selected = c.id; showDetail(c); renderRows(); };
+    body.append(tr);
+  }
+  document.getElementById("count").textContent = `${list.length} clips · page ${page + 1} of ${pages}`;
+  playIcons();
+}
+
+function showDetail(c) {
+  const d = document.getElementById("detail");
+  const audio = el("audio", {controls: true, src: c.audio_path, preload: "metadata"});
+  audio.onerror = () => audioFailed(c);
+  audio.onplay = () => player.pause();
+  const kv = el("div", {className: "kv"});
+  const rows = [["Clip", c.id], ["From", `${c.source_file} · ${c.start_s}s – ${c.end_s}s`], ["Speaker", c.speaker_id],
+    ["Language", `${langName(c.language)} (${Math.round(c.language_conf * 100)}% sure)` + (c.lid_smoothed ? ` – changed from ${c.lid_raw} using context` : "")],
+    ["Written by", c.asr_model === "mms" ? "MMS-1b-all (Meta)" : "Whisper small (OpenAI)"],
+    ["Model confidence", c.asr_confidence.toFixed(3)],
+    ["Models' difference", c.cer_between_models == null ? "no second model for this language" : Math.round(c.cer_between_models * 100) + "% of letters differ"],
+    ["Voice purity", c.speaker_purity.toFixed(2) + (c.overlap_ratio != null ? ` · other side talking ${Math.round(c.overlap_ratio * 100)}%` : "")],
+    ["Noise (SNR)", c.est_snr_db + " dB"], ["Speaking rate", c.chars_per_sec + " letters / s"]];
+  rows.forEach(([k, v]) => kv.append(el("div", {textContent: k}), el("div", {textContent: v})));
+  const kids = [badge(c.status), audio, el("div", {className: "muted", textContent: "Transcript"}),
+    transcriptView(c, "big", () => { showDetail(c); renderRows(); })];
+  const ask = askLine(c); if (ask) kids.push(ask);
+  kids.push(fixPanel(c, () => { showDetail(c); renderRows(); }));
+  if (fixes[c.id] && !fixes[c.id].reject && text(c) !== c.transcript)
+    kids.push(el("div", {className: "muted", textContent: "Model wrote: " + (c.transcript || "(empty)")}));
+  if (c.checker_transcript != null) kids.push(el("div", {className: "muted", textContent: "Second opinion (" + c.checker_model + ")"}),
+    el("div", {className: "big", style: "font-size:15px", textContent: c.checker_transcript || "(empty)"}));
+  kids.push(el("div", {className: "muted", textContent: "Is the transcript correct?"}), markButtons(c));
+  if (c.mix) kids.push(el("div", {className: "muted", style: "margin-top:12px", textContent: "Language mixing (separate flag)"}),
+    el("ul", {className: "reasons"}, el("li", {}, el("strong", {textContent: c.mix}), " – " + c.mix_evidence)));
+  if (c.reasons.length) kids.push(el("div", {className: "muted", style: "margin-top:12px", textContent: "Why it was flagged"}),
+    el("ul", {className: "reasons"}, ...c.reasons.map(r => el("li", {textContent: WHY[r] || r}))));
+  if (c.lid_resolution != null) {
+    kids.push(el("div", {className: "muted", style: "margin-top:12px", textContent: "Judge loops"}));
+    const j = el("ul", {className: "reasons"});
+    j.append(el("li", {textContent: c.channel_mode === "split" ? "Speaker: stereo channel = speaker (no loop)" : `Speaker: labels stable after ${c.diar_rounds} round(s) for this file`}));
+    j.append(el("li", {textContent: `Language: ${c.lid_resolution.replace("_", " ")} after ${c.lid_rounds} round(s)`}, el("ul", {className: "log"}, ...(c.lid_log || []).map(x => el("li", {textContent: x})))));
+    j.append(el("li", {textContent: `Transcript: ${c.asr_agreed ? "agreed" : "not agreed"} after ${c.asr_rounds} round(s)` + (c.language_switched_by_asr ? " – language corrected" : "")},
+      el("ul", {className: "log"}, ...(c.asr_log || []).map(x => el("li", {textContent: x})))));
+    kids.push(j);
+  }
+  kids.push(kv);
+  d.replaceChildren(...kids);
+}
+
+function exportCsv() {
+  const esc = v => `"${String(v ?? "").replaceAll('"', '""')}"`;
+  const lines = [["id","status","language","transcript","correct"].join(",")];
+  lines[0] = ["id", "status", "model_language", "model_transcript", "correct", "fixed_language", "fixed_transcript"].join(",");
+  C.filter(c => marks[c.id] || fixes[c.id]).forEach(c => lines.push([c.id, c.status, c.language, c.transcript, marks[c.id] || "",
+    fixes[c.id] ? langOf(c) : "", fixes[c.id] ? text(c) : ""].map(esc).join(",")));
+  const a = el("a", {href: URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], {type: "text/csv"})), download: "my_spot_checks.csv"});
+  a.click();
+}
+
+// ---- Listen & check: one clip at a time ----
+const QUEUES = [
+  ["spot", "Spot-check sample (accepted)", c => spotSet.has(c.id)],
+  ["review", "Needs review", c => c.status === "review"],
+  ["mix", "Mixed language", c => c.mix],
+  ["accept", "All accepted", c => c.status === "accept"],
+  ["reject", "Rejected", c => c.status === "reject"],
+  ["ask", "The model asks you (unsure words or language)", c => c.status !== "reject" && askCount(c) > 0],
+  ["filter", "Same as the Clips tab filters", null],
+];
+const queueSel = document.getElementById("queueSel");
+let queue = [], qi = 0, laudio = null;
+function setupListen() {
+  queueSel.append(...QUEUES.filter(([k]) => k !== "mix" || DATA.has_mix).map(([k, n]) => el("option", {value: k, textContent: n})));
+  queueSel.onchange = () => { buildQueue(); qi = Math.max(0, queue.findIndex(c => !marks[c.id])); renderListen(); };
+  document.getElementById("lprev").onclick = () => move(-1);
+  document.getElementById("lnext").onclick = () => move(1);
+  document.addEventListener("keydown", e => {
+    if (view !== "listen" || e.target.closest?.("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey || !queue.length) return;
+    const c = queue[qi], k = e.key.toLowerCase();
+    if (k === " ") { e.preventDefault(); laudio.paused ? laudio.play().catch(() => {}) : laudio.pause(); }
+    else if (k === "r") { laudio.currentTime = 0; laudio.play().catch(() => {}); }
+    else if (k === "y" || k === "1") judge(c, "yes");
+    else if (k === "n" || k === "2") judge(c, "no");
+    else if (k === "arrowright") move(1);
+    else if (k === "arrowleft") move(-1);
+  });
+  buildQueue(); qi = Math.max(0, queue.findIndex(c => !marks[c.id]));
+}
+function buildQueue() { const q = QUEUES.find(x => x[0] === queueSel.value); queue = q[2] ? C.filter(q[2]) : filtered(); }
+function move(d, autoplay = true) { if (!queue.length) return; qi = Math.min(queue.length - 1, Math.max(0, qi + d)); renderListen(autoplay); }
+function judge(c, v) { if (marks[c.id] !== v) { marks[c.id] = v; saveMarks(); } qi < queue.length - 1 ? move(1) : renderListen(false); }
+function renderListen(autoplay = false) {
+  const box = document.getElementById("lcard"), done = queue.filter(c => marks[c.id]).length;
+  document.getElementById("lprog").textContent = queue.length ? `Clip ${qi + 1} of ${queue.length} · ${done} checked` : "";
+  document.getElementById("lbar").style.width = queue.length ? (100 * done / queue.length) + "%" : "0";
+  if (!queue.length) { box.replaceChildren(el("div", {className: "empty muted", textContent: "No clips in this list."})); return; }
+  const c = queue[qi];
+  laudio = el("audio", {controls: true, src: c.audio_path, preload: "auto"});
+  laudio.onerror = () => audioFailed(c);
+  const big = el("button", {className: "bigplay", textContent: "▶", title: "Play / pause (Space)"});
+  big.setAttribute("aria-label", "Play or pause");
+  big.onclick = () => laudio.paused ? laudio.play().catch(() => {}) : laudio.pause();
+  laudio.onplay = () => { player.pause(); big.textContent = "❚❚"; };
+  laudio.onpause = laudio.onended = () => big.textContent = "▶";
+  const info = el("div", {style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center"}, badge(c.status),
+    el("span", {className: "tag", textContent: langName(langOf(c))}), el("span", {className: "tag", textContent: c.duration_s.toFixed(1) + " s"}),
+    el("span", {className: "muted", textContent: c.id}));
+  if (c.mix) info.append(el("span", {className: "tag mix", textContent: c.mix}));
+  const kids = [info, el("div", {className: "lplay"}, big, laudio), el("div", {className: "muted", textContent: "What the model wrote"}),
+    transcriptView(c, "ltext", () => renderListen())];
+  const ask = askLine(c); if (ask) kids.push(ask);
+  kids.push(fixPanel(c, () => renderListen()));
+  if (c.checker_transcript) kids.push(el("div", {className: "muted", textContent: "Second opinion (" + c.checker_model + ")"}),
+    el("div", {className: "big", textContent: c.checker_transcript}));
+  if (c.mix) kids.push(el("div", {className: "muted", textContent: "Language mixing: " + c.mix_evidence}));
+  if (c.reasons.length) kids.push(el("div", {className: "muted", textContent: "Flagged because: " + c.reasons.map(r => WHY[r] || r).join(" · ")}));
+  const yes = el("button", {className: "yes" + (marks[c.id] === "yes" ? " on" : ""), textContent: "✓ Correct  (Y)"});
+  const no = el("button", {className: "no" + (marks[c.id] === "no" ? " on" : ""), textContent: "✕ Wrong  (N)"});
+  yes.onclick = () => judge(c, "yes"); no.onclick = () => judge(c, "no");
+  kids.push(el("div", {className: "muted", style: "margin-top:16px", textContent: "Does the text match what you hear?"}), el("div", {className: "lmark"}, yes, no));
+  box.replaceChildren(...kids);
+  if (autoplay) laudio.play().catch(() => {});
+}
+
+// ---- Mixed language view ----
+function renderMix() {
+  document.getElementById("mixCount").textContent = DATA.has_mix ? C.filter(c => c.mix).length : "";
+  const intro = document.getElementById("mixIntro");
+  if (!DATA.has_mix) {
+    intro.textContent = "Not checked yet. Run  python codemix.py out --deep  then reopen the dashboard.";
+    ["mixBars", "callBars"].forEach(id => document.getElementById(id).replaceChildren());
+    document.querySelectorAll('[data-view="mix"] section:not(:first-child)').forEach(s => s.hidden = true);
+    return;
+  }
+  intro.textContent = "English inside Indian-language speech (Hinglish, Tanglish, Kanglish, Manglish, Banglish, Gujlish…) and two Indian " +
+    "languages together (Bengali + Hindi, Gujarati + Hindi…). This is a separate flag: it does not change accept / review / reject. " +
+    "Look-alike languages (Gujarati/Marathi, Bengali/Assamese, Hindi/Urdu) need extra proof, because the models confuse them.";
+  const mixed = C.filter(c => c.mix), byMix = {};
+  mixed.forEach(c => byMix[c.mix] = (byMix[c.mix] || 0) + 1);
+  barList("mixBars", Object.entries(byMix).sort((a, b) => b[1] - a[1]).map(([m, n]) => [m, n, "Click a row in the table below to hear examples"]), "clips");
+  const byType = {};
+  DATA.calls.forEach(r => r.call_type.split("; ").forEach(t => byType[t] = (byType[t] || 0) + 1));
+  barList("callBars", Object.entries(byType).sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, n, t]), "recordings");
+  const mt = document.getElementById("mixTable");
+  mt.replaceChildren(el("tr", {}, ...["", "Mix", "Status", "Sec", "Transcript", "Why"].map((h, i) => el("th", {className: i === 3 ? "num" : "", textContent: h}))));
+  for (const c of mixed) {
+    const p = el("button", {className: "play", textContent: "▶", title: "Play"}); p.dataset.id = c.id; p.onclick = () => play(c);
+    mt.append(el("tr", {}, el("td", {}, p), el("td", {}, el("span", {className: "tag mix", textContent: c.mix})), el("td", {}, badge(c.status)),
+      el("td", {className: "num", textContent: c.duration_s.toFixed(1)}), el("td", {className: "tx"}, el("div", {textContent: text(c) || "(empty)"})),
+      el("td", {className: "muted", textContent: c.mix_evidence})));
+  }
+  const ct = document.getElementById("callTable");
+  ct.replaceChildren(el("tr", {}, ...["Recording", "Clips", "Languages (seconds)", "Speakers' main language", "How languages are used", "Mixes"].map(h => el("th", {textContent: h}))),
+    ...DATA.calls.filter(r => r.call_type !== "one language" || r.mixes).concat(DATA.calls.filter(r => r.call_type === "one language" && !r.mixes))
+      .map(r => el("tr", {}, ...[r.source_file, r.clips, r.languages, r.speakers_main_language, r.call_type, r.mixes].map(v => el("td", {textContent: v})))));
+}
+
+// ---- tabs ----
+let view = "overview";
+function showView(v) {
+  if (!document.querySelector(`.view[data-view="${v}"]`)) v = "overview";
+  view = v;
+  document.querySelectorAll(".view").forEach(x => x.hidden = x.dataset.view !== v);
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.view === v));
+  if (v === "listen") { buildQueue(); qi = Math.min(qi, Math.max(0, queue.length - 1)); renderListen(); }
+  else if (laudio) laudio.pause();
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => location.hash = t.dataset.view);
+addEventListener("hashchange", () => showView(location.hash.slice(1)));
+document.getElementById("fileWarn").hidden = location.protocol !== "file:";
+
+document.getElementById("subtitle").textContent =
+  `${new Set(C.map(c => c.source_file)).size} recordings with speech` + (DATA.max_minutes ? ` · first ${DATA.max_minutes} min of each` : "") +
+  ` · ${C.length} clips · everything runs on this computer`;
+Promise.all([loadMarks(), loadFixes()]).then(() => { showSaved();
+  renderKpis(); renderLangChart(); renderReasons(); renderJudges(); renderBuckets(); setupFilters(); renderRows();
+  renderMix(); setupListen(); showView(location.hash.slice(1) || "overview");
+});
+</script>
+</body>
+</html>

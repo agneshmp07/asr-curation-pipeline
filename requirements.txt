@@ -1,0 +1,11 @@
+torch
+torchaudio
+faster-whisper
+silero-vad
+onnxruntime
+speechbrain
+transformers
+scikit-learn
+soundfile
+scipy
+pandas

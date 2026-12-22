@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multilingual ASR Dataset Curation Pipeline</title><style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#1d2733;background:#fff;line-height:1.5}
+main{max-width:1060px;margin:0 auto;padding:32px 20px 60px}
+h1{color:#1F4E79;font-size:30px;margin:0 0 4px} h2{color:#1F4E79;font-size:21px;margin:36px 0 10px}
+.sub{color:#5b6773;margin:0 0 22px} img{max-width:100%;height:auto;display:block;border-radius:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:18px 0}
+.k{background:#EEF3F8;border-radius:10px;padding:14px 16px}.k b{display:block;font-size:28px;color:#1F4E79}
+table{border-collapse:collapse;width:100%;max-width:620px}td,th{text-align:left;padding:6px 10px;border-bottom:1px solid #dde3ea}
+td.n{text-align:right;font-variant-numeric:tabular-nums} .note{color:#5b6773;font-size:14px} a{color:#2E6DB4}
+ol li{margin:6px 0}
+</style></head><body><main>
+<h1>Multilingual ASR Dataset Curation Pipeline</h1>
+<p class="sub">Unlabelled multilingual conversation audio → validated, speaker-wise, language-tagged clips. Summary of a run on the sample set (first 5 min of 82 recordings, 1.7 h). Audio and transcripts are not published here.</p>
+
+<h2>Training-ready speech per language</h2>
+<img src="fig_buckets.png" alt="Accepted minutes per language: Kannada 18.4, Bengali 13.6, Gujarati 8.1, Hindi 6.4, Tamil 6.0, other 0.3">
+<div class="kpis">
+ <div class="k"><b>932</b>clips · 112 speakers</div>
+ <div class="k"><b>424</b>accepted (52.8 min)</div>
+ <div class="k"><b>429</b>sent to human review</div>
+ <div class="k"><b>79</b>rejected</div>
+</div>
+
+<h2>Workflow</h2>
+<img src="fig_workflow.png" alt="Six steps: clean-up, speakers, language ID, transcribe, language buckets, human review">
+<ol>
+ <li><b>Clean-up</b> – 16 kHz, stereo split by channel, silence and noise dropped (Silero VAD).</li>
+ <li><b>Speakers</b> – ECAPA voice fingerprints clustered; a judge (≤ 5 rounds) fixes misassigned pieces. Clips ≤ 15 s, cut between words.</li>
+ <li><b>Language ID before transcription</b> – VoxLingua107 and Whisper vote; short turns use their speaker's language; disagreement → wider context → try each candidate → human.</li>
+ <li><b>Transcription, maker–checker</b> – MMS-1b writes, Whisper checks; a quality gate gives accept / review / reject with reasons.</li>
+ <li><b>Language buckets</b> – folder + manifest per language and per mix; train/dev/test split by speaker.</li>
+ <li><b>Human review</b> – local dashboard: listen, ✓/✕, fix unsure words, set the language; the human answer is ground truth.</li>
+</ol>
+
+<h2>Why clips were sent to review</h2>
+<table><tr><th>Reason</th><th>Clips</th></tr>
+<tr><td>Low transcription confidence</td><td class="n">354</td></tr>
+<tr><td>Maker and checker disagree</td><td class="n">128</td></tr>
+<tr><td>Unusual speaking rate</td><td class="n">92</td></tr>
+<tr><td>Speaker uncertain</td><td class="n">67</td></tr>
+<tr><td>Language uncertain</td><td class="n">41</td></tr>
+<tr><td>Starts mid-word</td><td class="n">39</td></tr>
+<tr><td>Wrong script</td><td class="n">34</td></tr>
+</table>
+<p class="note">A clip can have more than one reason.</p>
+
+<h2>Cost and quality</h2>
+<ul>
+ <li>Judge loops rescued only 2.4% of clips. <b>Fast mode</b> (transcribe once, text judge, checker only before accepting) is 2.4× faster with no extra bad accepts.</li>
+ <li>Spot-check by ear: 10 of 14 auto-accepted clips correct (small, non-random sample).</li>
+ <li>Runs on a laptop CPU; sharding across machines gives identical output.</li>
+</ul>
+
+<h2>Dashboard (runs locally, with audio)</h2>
+<img src="fig_dashboard.png" alt="Screenshot of the local curation dashboard overview">
+<p class="note">Code, README and documents: <a href="https://github.com/agneshmp07/asr-curation-pipeline">github.com/agneshmp07/asr-curation-pipeline</a> · <a href="https://github.com/agneshmp07/asr-curation-pipeline/blob/main/docs/ASR_Curation_OnePager.pdf">one-pager</a> · <a href="https://github.com/agneshmp07/asr-curation-pipeline/blob/main/docs/ASR_Curation_Deck.pdf">deck</a></p>
+</main></body></html>
