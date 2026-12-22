@@ -918,7 +918,7 @@ def main():
     if args.selftest:
         return
     import soundfile as sf
-    files = sorted(Path(args.input).glob("*.wav"))
+    files = sorted(p for p in Path(args.input).iterdir() if p.suffix.lower() in (".wav", ".flac", ".ogg", ".mp3"))
     all_files = files
     if args.shard:
         i, n = map(int, args.shard.split("/"))

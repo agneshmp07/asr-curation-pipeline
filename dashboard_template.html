@@ -139,6 +139,29 @@
   .tip { position: fixed; pointer-events: none; background: var(--surface); border: 1px solid var(--line);
          box-shadow: 0 4px 16px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; display: none; z-index: 10; }
   .tip strong { font-variant-numeric: tabular-nums; }
+  .tab.new { color: var(--accent); font-weight: 600; }
+  .drop { display: block; border: 2px dashed var(--line); border-radius: 14px; padding: 44px 20px; text-align: center; cursor: pointer;
+          transition: border-color .15s, background .15s; background: var(--bg); }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--sel); }
+  .drop .big { font-size: 40px; line-height: 1; color: var(--accent); }
+  .drop strong { display: block; font-size: 18px; margin: 12px 0 4px; }
+  .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+  .steps div { background: var(--chip); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--text-2); }
+  .steps b { display: block; color: var(--text); font-size: 13.5px; }
+  .run { display: flex; gap: 14px; align-items: center; }
+  .spin { width: 26px; height: 26px; border: 3px solid var(--chip); border-top-color: var(--accent); border-radius: 50%; animation: sp 0.9s linear infinite; flex: none; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .verdict { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+  .verdict div { border-radius: 12px; padding: 14px 16px; background: var(--chip); }
+  .verdict b { display: block; font-size: 30px; font-variant-numeric: tabular-nums; }
+  .stack { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 4px 0 6px; }
+  .rclip { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .rclip .pb { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 16px; cursor: pointer; }
+  .rclip .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--text-2); font-size: 12.5px; }
+  .rclip .txt { font-size: 17px; line-height: 1.6; margin: 6px 0; word-break: break-word; }
+  .rclip ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-2); font-size: 13px; }
+  .err { border: 1px solid var(--crit); color: var(--crit-ink); border-radius: 10px; padding: 10px 14px; white-space: pre-wrap; font-size: 13px; }
+  @media (max-width: 760px) { .steps, .verdict { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } main, header { padding-left: 16px; padding-right: 16px; } .charts, .browser { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 640px) {
     .kpis { grid-template-columns: minmax(0, 1fr); }
@@ -156,6 +179,7 @@
     <button class="tab" role="tab" data-view="clips">Clips</button>
     <button class="tab" role="tab" data-view="listen">Listen &amp; check</button>
     <button class="tab" role="tab" data-view="mix">Mixed language <span class="n" id="mixCount"></span></button>
+    <button class="tab new" role="tab" data-view="upload">＋ Check new audio</button>
     <span class="muted" id="saveState"></span>
   </nav>
 </header>
@@ -169,8 +193,9 @@
     <h2>Training-ready speech per language</h2>
     <div class="muted" style="margin:-6px 0 10px">Accepted minutes per language bucket – how much usable, validated transcript each language gives for training (rejects excluded).</div>
     <div class="bars" id="bucketBars"></div>
-    <details><summary>Details: clips, review backlog, speakers, train / dev / test (split by speaker)</summary>
-      <div class="clipwrap"><table id="bucketTable"></table></div></details>
+    <h3 style="font-size:14px;margin:22px 0 4px">Every bucket: where each of the clips went</h3>
+    <div class="muted" style="margin:0 0 8px">Accepted and review clips per language and language mix, speakers, and the train / dev / test split (by speaker, so no voice is in two splits).</div>
+    <div class="clipwrap"><table id="bucketTable"></table></div>
   </section>
 
   <section class="charts">
@@ -255,6 +280,27 @@
       <div class="muted" style="margin:-6px 0 10px">Which languages each recording uses and each speaker's main language</div>
       <div class="clipwrap"><table id="callTable"></table></div>
     </section>
+  </div>
+  <div class="view" data-view="upload" hidden>
+    <section class="card listen">
+      <h2>Check a new recording</h2>
+      <div class="muted" style="margin:-6px 0 16px">Add any call recording. The same pipeline checks it on this computer and tells you
+        which parts are ready for training, which need a person, and why. Nothing is uploaded to the internet.</div>
+      <label class="drop" id="drop" tabindex="0">
+        <div class="big">⇪</div><strong>Drop an audio file here, or click to choose</strong>
+        <span class="muted">.wav, .mp3, .flac or .ogg · up to 200 MB · the first 10 minutes are checked</span>
+        <input type="file" id="upFile" accept=".wav,.mp3,.flac,.ogg,audio/*" hidden>
+      </label>
+      <div class="steps">
+        <div><b>1 · Speakers</b>who speaks when, cut into clips</div>
+        <div><b>2 · Language</b>named before transcribing</div>
+        <div><b>3 · Transcript</b>written, then checked</div>
+        <div><b>4 · Verdict</b>accept, review or reject, with reasons</div>
+      </div>
+    </section>
+    <section class="card listen" id="upRun" hidden></section>
+    <section class="card listen" id="upResult" hidden></section>
+    <section class="card listen" id="upPast" hidden><h2>Earlier checks</h2><div id="upPastList"></div></section>
   </div>
 </main>
 <div class="tip" id="tip"></div>
@@ -792,6 +838,106 @@ function renderMix() {
     ...DATA.calls.filter(r => r.call_type !== "one language" || r.mixes).concat(DATA.calls.filter(r => r.call_type === "one language" && !r.mixes))
       .map(r => el("tr", {}, ...[r.source_file, r.clips, r.languages, r.speakers_main_language, r.call_type, r.mixes].map(v => el("td", {textContent: v})))));
 }
+
+// ---- check new audio: upload → pipeline (fast mode) on this computer → verdict per clip ----
+const upRun = document.getElementById("upRun"), upResult = document.getElementById("upResult");
+let upTimer = null, upAudio = new Audio();
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+function audioLength(file) {
+  return new Promise(res => { const a = new Audio(); a.preload = "metadata"; a.src = URL.createObjectURL(file);
+    a.onloadedmetadata = () => res(isFinite(a.duration) ? a.duration : 0); a.onerror = () => res(0); });
+}
+async function startUpload(file) {
+  if (!file) return;
+  if (location.protocol === "file:") return toast("Open the dashboard with Open Dashboard.bat to check new audio.");
+  const secs = Math.min(await audioLength(file), 600);
+  const est = 270 + secs * 0.8;  // measured: ~4.5 min to load the speech models on CPU, then ~0.8× real time
+  upResult.hidden = true; upRun.hidden = false;
+  upRun.replaceChildren(el("div", {className: "run"}, el("div", {className: "spin"}),
+    el("div", {}, el("strong", {textContent: "Uploading " + file.name}))));
+  let r;
+  try { r = await (await fetch("api/upload?name=" + encodeURIComponent(file.name), {method: "POST", body: file})).json(); }
+  catch (e) { r = {error: "Could not reach the dashboard app. Is its window still open?"}; }
+  if (r.error) return upRun.replaceChildren(el("div", {className: "err", textContent: r.error}));
+  pollJob(r.id, file.name, est);
+}
+function pollJob(id, name, est) {
+  clearInterval(upTimer);
+  const bar = el("div"), info = el("div", {className: "muted"});
+  upRun.hidden = false;
+  upRun.replaceChildren(el("div", {className: "run"}, el("div", {className: "spin"}),
+    el("div", {style: "flex:1"}, el("strong", {textContent: "Checking " + name}), info)),
+    el("div", {className: "progress"}, bar));
+  const tick = async () => {
+    let j; try { j = await (await fetch("api/upload/" + id)).json(); } catch (e) { return; }
+    const left = Math.max(0, est - j.elapsed);
+    bar.style.width = Math.min(95, 100 * j.elapsed / est) + "%";
+    info.textContent = `${mmss(j.elapsed)} elapsed · ` + (left ? `about ${mmss(left)} left (estimate)` : "almost done…") +
+      (j.elapsed < 270 ? " · loading the speech models (the slow part, a few minutes)" : " · finding speakers, naming the language, transcribing");
+    if (j.state === "running") return;
+    clearInterval(upTimer); upRun.hidden = true;
+    if (j.state === "error") { upRun.hidden = false;
+      return upRun.replaceChildren(el("h2", {textContent: "The check failed"}),
+        el("div", {className: "err", textContent: (j.log || []).slice(-6).join("\n") || "No details."})); }
+    showResult(j); loadPast();
+  };
+  upTimer = setInterval(tick, 2000); tick();
+}
+function showResult(j) {
+  const clips = j.clips || [], n = s => clips.filter(c => c.status === s);
+  const mins = a => (sum(a, c => c.duration_s) / 60).toFixed(1);
+  const langs = [...new Set(clips.filter(c => c.status !== "reject").map(c => langName(c.language)))];
+  upResult.hidden = false;
+  const stack = el("div", {className: "stack"}, ...ORDER.filter(s => n(s).length).map(s =>
+    el("div", {style: `flex:${sum(n(s), c => c.duration_s)};background:${STATUS[s].color}`, title: STATUS[s].label})));
+  upResult.replaceChildren(
+    el("h2", {textContent: "Result: " + j.file}),
+    el("div", {className: "muted", textContent: `${clips.length} clips · ${new Set(clips.map(c => c.speaker_id)).size} speaker${new Set(clips.map(c => c.speaker_id)).size === 1 ? "" : "s"} · ` +
+      `${langs.join(", ") || "no language found"} · checked in ${mmss(j.elapsed)}`}),
+    el("div", {className: "verdict"}, ...ORDER.map(s => el("div", {},
+      el("span", {style: `color:${STATUS[s].color};font-weight:600`, textContent: STATUS[s].icon + " " + STATUS[s].label}),
+      el("b", {textContent: n(s).length}), el("span", {className: "muted", textContent: mins(n(s)) + " min of speech"})))),
+    stack,
+    el("div", {className: "muted", style: "margin-bottom:8px", textContent: clips.length ?
+      `${n("accept").length} of ${clips.length} clips can go straight into training; ${n("review").length} need a person to listen first.` :
+      "No speech was found in this file."}),
+    ...clips.map(c => {
+      const pb = el("button", {className: "pb", textContent: "▶", title: "Play", ariaLabel: "Play clip " + c.id});
+      pb.onclick = () => { if (upAudio.dataset.id === c.id && !upAudio.paused) { upAudio.pause(); return; }
+        document.querySelectorAll(".rclip .pb").forEach(b => b.textContent = "▶");
+        upAudio.src = c.audio_path; upAudio.dataset.id = c.id; upAudio.play(); pb.textContent = "❚❚";
+        upAudio.onended = upAudio.onpause = () => pb.textContent = "▶"; };
+      const why = (c.reasons || []).map(x => x.split(":")[0]).filter(x => WHY[x]);
+      return el("div", {className: "rclip"}, pb, el("div", {},
+        el("div", {className: "meta"}, badge(c.status), el("span", {textContent: `${mmss(c.start_s)}–${mmss(c.end_s)}`}),
+          el("span", {textContent: c.speaker_id.replace(/^.*_spk/, "Speaker ")}), el("span", {className: "tag", textContent: langName(c.language)})),
+        el("div", {className: "txt", textContent: c.transcript || "(no text)"}),
+        why.length ? el("ul", {}, ...why.map(x => el("li", {textContent: WHY[x]}))) : ""));
+    }));
+  upResult.scrollIntoView({behavior: "smooth", block: "start"});
+}
+async function loadPast() {
+  let jobs = []; try { jobs = await (await fetch("api/uploads")).json(); } catch (e) {}
+  const run = jobs.find(j => j.state === "running");
+  if (run && !upTimer) pollJob(run.id, run.file, 330);
+  jobs = jobs.filter(j => j.state !== "running");
+  document.getElementById("upPast").hidden = !jobs.length;
+  document.getElementById("upPastList").replaceChildren(...jobs.map(j => {
+    const b = el("button", {className: "btn", textContent: "Show"}); b.onclick = () => j.state === "done" ? showResult(j) : toast("That check failed.");
+    const c = j.clips || [];
+    return el("div", {className: "fixrow", style: "justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"},
+      el("span", {textContent: `${j.file} · ` + (j.state === "done" ? `${c.filter(x => x.status === "accept").length} of ${c.length} clips accepted` : "failed")}), b);
+  }));
+}
+(() => {
+  const drop = document.getElementById("drop"), inp = document.getElementById("upFile");
+  inp.onchange = () => { startUpload(inp.files[0]); inp.value = ""; };
+  drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } };
+  ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => startUpload(e.dataTransfer.files[0]));
+  if (location.protocol !== "file:") loadPast();
+})();
 
 // ---- tabs ----
 let view = "overview";

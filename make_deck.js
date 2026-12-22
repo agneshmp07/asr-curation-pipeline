@@ -39,7 +39,7 @@ T(s, "Gnani.ai intern task  ·  22 December 2026", { x: 0.8, y: 6.3, w: 11.7, h:
 pres.addSection({ title: "Result" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Result" });
 s.addText("52.8 minutes of training-ready speech, by language", { placeholder: "title" });
-const langs = ["Kannada", "Bengali", "Gujarati", "Hindi", "Tamil", "Other (8)"];
+const langs = ["Kannada", "Bengali", "Gujarati", "Hindi", "Tamil", "Other (13)"];
 s.addChart(pres.charts.BAR, [{ name: "Accepted minutes", labels: langs, values: [18.4, 13.6, 8.1, 6.4, 6.0, 0.3] }], {
   x: 0.6, y: 1.4, w: 8.1, h: 5.4, barDir: "bar", catAxisOrientation: "maxMin", chartColors: [THEME.colors.accent6],
   barGapWidthPct: 45, showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 14, dataLabelColor: THEME.colors.dk1,
@@ -47,9 +47,28 @@ s.addChart(pres.charts.BAR, [{ name: "Accepted minutes", labels: langs, values: 
   catAxisLabelFontFace: "+mn-lt", valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" },
   showLegend: false, showTitle: true, title: "Accepted minutes per language bucket", titleFontSize: 14,
   titleColor: THEME.colors.accent5, titleFontFace: "+mn-lt" });
-stat(s, 9.1, 1.5, 3.6, "424 / 932", "clips accepted · 429 sent to review · 79 rejected");
+stat(s, 9.1, 1.5, 3.6, "424 / 932", "all 932 clips checked: 424 accepted · 429 sent to a person · 79 rejected");
 stat(s, 9.1, 3.25, 3.6, "112", "speakers across 82 recordings (first 5 min each)");
 stat(s, 9.1, 5.0, 3.6, "+36 min", "more in the review queue, ready for a human pass", C.accent2);
+
+// 2b Every bucket
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Result" });
+s.addText("Every bucket: where the 853 kept clips went", { placeholder: "title" });
+const hdr = ["Bucket", "Accepted clips", "Accepted min", "Review clips", "Review min", "Speakers", "Train min", "Dev min", "Test min"];
+const brows = [["Kannada", 103, 18.4, 23, 2.7, 19, 16.5, 1.9, 0.0], ["Bengali", 102, 13.6, 46, 4.7, 18, 8.1, 0.0, 5.4],
+  ["Gujarati", 78, 8.1, 93, 7.2, 21, 6.7, 0.0, 1.3], ["Hindi", 56, 6.4, 92, 9.3, 20, 5.9, 0.2, 0.3],
+  ["Tamil", 79, 6.0, 116, 10.1, 20, 2.1, 1.3, 2.7], ["English", 0, 0.0, 35, 1.0, 11, 0.0, 0.0, 0.0],
+  ["Punjabi, Marathi, Telugu, Urdu", 6, 0.3, 8, 0.2, 12, 0.0, 0.2, 0.0],
+  ["Mixes with English (5) + others (3)", 0, 0.0, 16, 0.6, 13, 0.0, 0.0, 0.0],
+  ["Total", 424, 52.8, 429, 35.8, "", 39.3, 3.6, 9.7]];
+const cellOpt = (i, j) => ({ fontSize: 14, color: C.text1, align: j ? "right" : "left", bold: i === brows.length - 1 || j === 0,
+  fill: { color: i === brows.length - 1 ? THEME.colors.lt2 : "FFFFFF" }, border: { type: "solid", pt: 0.75, color: "D8E0E8" }, margin: 0.06 });
+s.addTable([hdr.map((h, j) => ({ text: h, options: { fontSize: 12, bold: true, color: C.background1, fill: { color: THEME.colors.accent1 },
+    align: j ? "right" : "left", margin: 0.06, border: { type: "solid", pt: 0.75, color: "D8E0E8" } } })),
+  ...brows.map((r, i) => r.map((v, j) => ({ text: typeof v === "number" ? (j === 2 || j === 4 || j > 5 ? v.toFixed(1) : String(v)) : v, options: cellOpt(i, j) })))],
+  { x: 0.6, y: 1.45, w: 12.1, colW: [3.5, 1.15, 1.1, 1.1, 1.05, 1.0, 1.05, 1.05, 1.1], rowH: 0.42 });
+T(s, "18 buckets in all, one per language and per language mix. Train / dev / test is split by speaker, so no voice is in two splits. The 79 rejected clips are left out.",
+  { x: 0.6, y: 6.35, w: 12.1, h: 0.6, fontSize: 13, color: C.accent5 });
 
 // 3 Workflow
 pres.addSection({ title: "Workflow" });
@@ -119,7 +138,10 @@ T(s, [
   { text: "Folder + manifest per language and per mix (Hinglish, Tanglish, Bengali + Hindi …); 56 metadata fields per clip; train / dev / test split by speaker.", options: { breakLine: true } },
   { text: " ", options: { breakLine: true, fontSize: 8 } },
   { text: "6  Human review", options: { bold: true, color: C.accent1, fontSize: 19, breakLine: true } },
-  { text: "Listen, ✓ / ✕, fill in highlighted unsure words, set the language. A native Kannada check caught sister languages read as mixing, loanwords and half words; all fixed." },
+  { text: "Listen, ✓ / ✕, fill in highlighted unsure words, set the language. A native Kannada check caught sister languages read as mixing, loanwords and half words; all fixed.", options: { breakLine: true } },
+  { text: " ", options: { breakLine: true, fontSize: 8 } },
+  { text: "＋ Check new audio", options: { bold: true, color: C.accent1, fontSize: 19, breakLine: true } },
+  { text: "Upload any recording; the pipeline runs on it and returns accept / review / reject per clip, with reasons." },
 ], { x: 0.6, y: 1.5, w: 4.9, h: 5.2, fontSize: 15, paraSpaceAfter: 6 });
 s.addImage({ path: "fig_dashboard.png", x: 5.8, y: 1.55, w: 6.9, h: 6.9 * 600 / 1280, altText: "Curation dashboard overview with the language bucket chart" });
 T(s, "Local dashboard: overview, clips, listen & check, mixed language", { x: 5.8, y: 5.4, w: 6.9, h: 0.4, fontSize: 12, color: C.accent5 });

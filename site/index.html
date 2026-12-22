@@ -1,58 +1,248 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Multilingual ASR Dataset Curation Pipeline</title><style>
-body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#1d2733;background:#fff;line-height:1.5}
-main{max-width:1060px;margin:0 auto;padding:32px 20px 60px}
-h1{color:#1F4E79;font-size:30px;margin:0 0 4px} h2{color:#1F4E79;font-size:21px;margin:36px 0 10px}
-.sub{color:#5b6773;margin:0 0 22px} img{max-width:100%;height:auto;display:block;border-radius:8px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:18px 0}
-.k{background:#EEF3F8;border-radius:10px;padding:14px 16px}.k b{display:block;font-size:28px;color:#1F4E79}
-table{border-collapse:collapse;width:100%;max-width:620px}td,th{text-align:left;padding:6px 10px;border-bottom:1px solid #dde3ea}
-td.n{text-align:right;font-variant-numeric:tabular-nums} .note{color:#5b6773;font-size:14px} a{color:#2E6DB4}
-ol li{margin:6px 0}
-</style></head><body><main>
-<h1>Multilingual ASR Dataset Curation Pipeline</h1>
-<p class="sub">Unlabelled multilingual conversation audio → validated, speaker-wise, language-tagged clips. Summary of a run on the sample set (first 5 min of 82 recordings, 1.7 h). Audio and transcripts are not published here.</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multilingual ASR Dataset Curation Pipeline</title>
+<meta name="description" content="Turns multilingual call audio into validated, speaker-wise, language-tagged clips for ASR training.">
+<style>
+  :root {
+    --ink: #0f1b2a; --ink-2: #4d5b6b; --line: #e3e8ee; --bg: #ffffff; --soft: #f4f7fa;
+    --navy: #16324f; --blue: #2e6db4; --good: #1f8a4c; --warn: #c98200; --crit: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: var(--blue); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 22px; height: 58px; }
+  nav .brand { font-weight: 700; color: var(--navy); margin-right: auto; text-decoration: none; }
+  nav a { color: var(--ink-2); text-decoration: none; font-size: 14.5px; }
+  nav a:hover { color: var(--ink); }
+  .hero { background: var(--navy); color: #fff; padding: 72px 0 64px; }
+  .hero h1 { font-size: clamp(32px, 4.6vw, 52px); line-height: 1.08; margin: 0 0 16px; letter-spacing: -.5px; max-width: 820px; }
+  .hero p { font-size: 19px; color: #cadcfc; max-width: 720px; margin: 0 0 28px; }
+  .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; font-weight: 600; text-decoration: none; font-size: 15px; }
+  .btn.main { background: #fff; color: var(--navy); }
+  .btn.ghost { border: 1px solid rgba(255,255,255,.4); color: #fff; }
+  .btn:hover { transform: translateY(-1px); }
+  .checked { margin-top: 44px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 22px 24px; }
+  .checked .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; }
+  .checked .top b { font-size: 34px; }
+  .checked .top span { color: #cadcfc; }
+  .bar { display: flex; height: 16px; border-radius: 8px; overflow: hidden; gap: 3px; margin: 16px 0 14px; }
+  .bar div { height: 100%; }
+  .legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .legend div { font-size: 14.5px; color: #dbe6f5; }
+  .legend b { display: block; font-size: 24px; color: #fff; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  section.block { padding: 64px 0; border-bottom: 1px solid var(--line); }
+  section.soft { background: var(--soft); }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--blue); margin: 0 0 8px; }
+  h2 { font-size: clamp(26px, 3vw, 34px); margin: 0 0 10px; letter-spacing: -.3px; }
+  .lead { color: var(--ink-2); max-width: 760px; margin: 0 0 30px; font-size: 17px; }
+  .chart { display: grid; gap: 12px; max-width: 900px; }
+  .row { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .row .name { font-weight: 600; }
+  .track { display: flex; align-items: center; gap: 12px; }
+  .track .fill { height: 30px; border-radius: 0 6px 6px 0; background: var(--blue); min-width: 4px; transition: width .9s cubic-bezier(.2,.8,.2,1); width: 0; }
+  .track .fill.rev { background: repeating-linear-gradient(135deg, #b9cde6 0 6px, #d7e3f1 6px 12px); border-radius: 0 6px 6px 0; }
+  .track .bars { display: flex; gap: 2px; flex: 1; max-width: calc(100% - 170px); }
+  .track .val { white-space: nowrap; font-size: 15px; color: var(--ink-2); }
+  .track .val b { color: var(--ink); font-size: 17px; }
+  .key { display: flex; gap: 20px; color: var(--ink-2); font-size: 14px; margin: 0 0 18px; }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+  table.buckets { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  .buckets th, .buckets td { padding: 9px 14px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .buckets th { background: var(--soft); color: var(--ink-2); font-weight: 600; font-size: 13px; }
+  .buckets th:first-child, .buckets td:first-child { text-align: left; }
+  .buckets tr:last-child td { border-bottom: 0; }
+  .buckets td.z { color: #b3bcc6; }
+  .buckets .mini { display: inline-block; height: 8px; border-radius: 4px; background: var(--blue); vertical-align: middle; margin-left: 8px; }
+  .buckets .code { color: var(--ink-2); font-size: 12.5px; margin-left: 6px; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .step { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .step .n { width: 36px; height: 36px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .step h3 { margin: 14px 0 6px; font-size: 19px; }
+  .step p { margin: 0 0 12px; color: var(--ink-2); font-size: 15px; }
+  .step .why { font-size: 14px; color: var(--ink); background: var(--soft); border-radius: 8px; padding: 8px 10px; }
+  .tag { display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 2px 10px; margin-left: 6px; vertical-align: 2px; }
+  .tag.j { background: #fff1d6; color: #7a4b00; } .tag.s { background: #dff3e6; color: #0b5a2a; }
+  .rule { margin-top: 22px; background: #fff7e6; border-radius: 14px; padding: 18px 22px; color: #4a3500; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+  .reasons { display: grid; gap: 10px; }
+  .reasons .r { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 10px; align-items: center; }
+  .reasons .r span { font-size: 15px; }
+  .reasons .r i { display: block; height: 6px; border-radius: 3px; background: var(--warn); margin-top: 5px; }
+  .reasons .r b { text-align: right; font-variant-numeric: tabular-nums; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
+  .stat { background: var(--soft); border-radius: 14px; padding: 18px 20px; }
+  .stat b { display: block; font-size: 32px; color: var(--navy); }
+  .stat span { color: var(--ink-2); font-size: 14.5px; }
+  .try { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 36px; align-items: center; }
+  .try ol { padding-left: 20px; margin: 0; } .try li { margin: 10px 0; }
+  code { background: #eef2f6; border-radius: 6px; padding: 2px 6px; font-size: 14px; }
+  .shot { width: 100%; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(15,27,42,.12); display: block; }
+  .note { color: var(--ink-2); font-size: 14px; }
+  footer { padding: 36px 0 48px; color: var(--ink-2); font-size: 14px; }
+  @media (max-width: 860px) {
+    .steps, .grid2, .try, .stats, .legend { grid-template-columns: minmax(0, 1fr); }
+    nav a:not(.brand) { display: none; }
+    .row { grid-template-columns: 90px minmax(0, 1fr); }
+    .track .bars { max-width: calc(100% - 120px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .track .fill { transition: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#">ASR Curation Pipeline</a>
+  <a href="#languages">Languages</a><a href="#workflow">Workflow</a><a href="#quality">Quality &amp; cost</a><a href="#try">Try it</a>
+  <a href="https://github.com/agneshmp07/asr-curation-pipeline">GitHub</a>
+</div></nav>
 
-<h2>Training-ready speech per language</h2>
-<img src="fig_buckets.png" alt="Accepted minutes per language: Kannada 18.4, Bengali 13.6, Gujarati 8.1, Hindi 6.4, Tamil 6.0, other 0.3">
-<div class="kpis">
- <div class="k"><b>932</b>clips · 112 speakers</div>
- <div class="k"><b>424</b>accepted (52.8 min)</div>
- <div class="k"><b>429</b>sent to human review</div>
- <div class="k"><b>79</b>rejected</div>
-</div>
+<header class="hero"><div class="wrap">
+  <h1>From raw call audio to training-ready speech, checked at every step</h1>
+  <p>A pipeline that splits multilingual conversations by speaker, names the language before transcribing, has a second model check
+    every transcript, and sends only the doubtful clips to a person.</p>
+  <div class="btns">
+    <a class="btn main" href="#try">Check your own audio →</a>
+    <a class="btn ghost" href="https://github.com/agneshmp07/asr-curation-pipeline">View code</a>
+    <a class="btn ghost" href="https://github.com/agneshmp07/asr-curation-pipeline/blob/main/docs/ASR_Curation_OnePager.pdf">One-pager</a>
+  </div>
+  <div class="checked">
+    <div class="top"><b>All 932 clips checked</b><span>82 recordings · first 5 min of each (1.7 h) · 112 speakers · every clip got a verdict</span></div>
+    <div class="bar" role="img" aria-label="424 accepted, 429 need review, 79 rejected">
+      <div style="flex:424;background:#3fb56f"></div><div style="flex:429;background:#e7a52a"></div><div style="flex:79;background:#e0604f"></div>
+    </div>
+    <div class="legend">
+      <div><span class="dot" style="background:#3fb56f"></span>Accepted<b>424 clips</b>ready for training now · 52.8 min</div>
+      <div><span class="dot" style="background:#e7a52a"></span>Needs a person<b>429 clips</b>a doubt was found · 35.8 min</div>
+      <div><span class="dot" style="background:#e0604f"></span>Rejected<b>79 clips</b>empty, noise or unusable</div>
+    </div>
+  </div>
+</div></header>
 
-<h2>Workflow</h2>
-<img src="fig_workflow.png" alt="Six steps: clean-up, speakers, language ID, transcribe, language buckets, human review">
-<ol>
- <li><b>Clean-up</b> – 16 kHz, stereo split by channel, silence and noise dropped (Silero VAD).</li>
- <li><b>Speakers</b> – ECAPA voice fingerprints clustered; a judge (≤ 5 rounds) fixes misassigned pieces. Clips ≤ 15 s, cut between words.</li>
- <li><b>Language ID before transcription</b> – VoxLingua107 and Whisper vote; short turns use their speaker's language; disagreement → wider context → try each candidate → human.</li>
- <li><b>Transcription, maker–checker</b> – MMS-1b writes, Whisper checks; a quality gate gives accept / review / reject with reasons.</li>
- <li><b>Language buckets</b> – folder + manifest per language and per mix; train/dev/test split by speaker.</li>
- <li><b>Human review</b> – local dashboard: listen, ✓/✕, fix unsure words, set the language; the human answer is ground truth.</li>
-</ol>
+<section class="block" id="languages"><div class="wrap">
+  <p class="eyebrow">The result</p>
+  <h2>Training-ready speech per language</h2>
+  <p class="lead">Minutes of accepted clips in each language bucket. The striped part is speech waiting in the review queue: one listen
+    from a native speaker turns it into training data too.</p>
+  <div class="key"><span><span class="dot" style="background:var(--blue)"></span>Accepted</span>
+    <span><span class="dot" style="background:#c7d8ec"></span>In review</span></div>
+  <div class="chart" id="chart"></div>
+  <h3 style="margin:44px 0 6px;font-size:22px">Every bucket: where the clips went</h3>
+  <p class="lead" style="margin-bottom:16px">All 18 buckets the pipeline created, including language mixes such as Kannada + English. Train / dev / test
+    is split by speaker, so no voice appears in two splits. Rejected clips are left out.</p>
+  <div class="tablewrap"><table class="buckets" id="bucketTable"></table></div>
+</div></section>
 
-<h2>Why clips were sent to review</h2>
-<table><tr><th>Reason</th><th>Clips</th></tr>
-<tr><td>Low transcription confidence</td><td class="n">354</td></tr>
-<tr><td>Maker and checker disagree</td><td class="n">128</td></tr>
-<tr><td>Unusual speaking rate</td><td class="n">92</td></tr>
-<tr><td>Speaker uncertain</td><td class="n">67</td></tr>
-<tr><td>Language uncertain</td><td class="n">41</td></tr>
-<tr><td>Starts mid-word</td><td class="n">39</td></tr>
-<tr><td>Wrong script</td><td class="n">34</td></tr>
-</table>
-<p class="note">A clip can have more than one reason.</p>
+<section class="block soft" id="workflow"><div class="wrap">
+  <p class="eyebrow">How it works</p>
+  <h2>Six steps: a maker, a checker and a capped judge</h2>
+  <p class="lead">No single model is trusted. Each step's answer is checked by an independent signal; when they disagree, the judge tries
+    again with new evidence, and after a few rounds a person decides.</p>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3>Clean-up <span class="tag s">single pass</span></h3>
+      <p>Resample to 16 kHz, split stereo calls by channel, drop silence and noise (Silero VAD).</p>
+      <div class="why"><b>Why:</b> only speech reaches the costly models.</div></div>
+    <div class="step"><div class="n">2</div><h3>Speakers <span class="tag j">judge ≤ 5</span></h3>
+      <p>Voice fingerprints (ECAPA) are clustered into speakers. Clips of up to 15 s are cut in the gap between two words.</p>
+      <div class="why"><b>Why:</b> ASR training needs short single-speaker clips.</div></div>
+    <div class="step"><div class="n">3</div><h3>Language first <span class="tag j">judge ≤ 5</span></h3>
+      <p>VoxLingua107 and Whisper vote before transcription; short turns use their speaker's language; sister languages are flagged, not guessed.</p>
+      <div class="why"><b>Why:</b> a 1-second turn alone is unreliable.</div></div>
+    <div class="step"><div class="n">4</div><h3>Transcribe + gate <span class="tag j">maker–checker ≤ 3</span></h3>
+      <p>MMS-1b writes, Whisper checks. The gate looks at agreement, confidence, script, speaking rate, repetition and half words.</p>
+      <div class="why"><b>Why:</b> no wrong or invented text enters training silently.</div></div>
+    <div class="step"><div class="n">5</div><h3>Language buckets <span class="tag s">single pass</span></h3>
+      <p>A folder and manifest per language and per mix (Hinglish, Tanglish …), 56 metadata fields per clip, split by speaker.</p>
+      <div class="why"><b>Why:</b> no voice is in both train and test.</div></div>
+    <div class="step"><div class="n">6</div><h3>Human review <span class="tag s">ground truth</span></h3>
+      <p>Listen, mark ✓ / ✕, fill in highlighted unsure words, set the language. The answer overrides every model.</p>
+      <div class="why"><b>Why:</b> a native ear caught loanwords and sister-language mix-ups the models missed.</div></div>
+  </div>
+</div></section>
 
-<h2>Cost and quality</h2>
-<ul>
- <li>Judge loops rescued only 2.4% of clips. <b>Fast mode</b> (transcribe once, text judge, checker only before accepting) is 2.4× faster with no extra bad accepts.</li>
- <li>Spot-check by ear: 10 of 14 auto-accepted clips correct (small, non-random sample).</li>
- <li>Runs on a laptop CPU; sharding across machines gives identical output.</li>
-</ul>
+<section class="block" id="quality"><div class="wrap">
+  <p class="eyebrow">Quality &amp; cost</p>
+  <h2>What the numbers say</h2>
+  <div class="stats">
+    <div class="stat"><b>2.4×</b><span>faster in fast mode (transcribe once, text judge, checker only before accepting), with no extra bad accepts</span></div>
+    <div class="stat"><b>2.4%</b><span>of clips were rescued by the judge loops, so loops are kept only where they pay</span></div>
+    <div class="stat"><b>10 of 14</b><span>auto-accepted clips correct by ear (small, non-random sample; a gold set is next)</span></div>
+  </div>
+  <div class="grid2">
+    <div>
+      <h3 style="margin:0 0 12px">Why 429 clips went to a person</h3>
+      <div class="reasons" id="reasons"></div>
+      <p class="note">A clip can have more than one reason.</p>
+    </div>
+    <div>
+      <h3 style="margin:0 0 12px">Built to scale</h3>
+      <p class="note" style="font-size:15.5px">Runs on a laptop CPU (one worker ≈ 2.5 GB RAM). <code>--shard i/n</code> splits the work across machines and
+        gives byte-identical results. Every clip carries its reasons, so the review queue is sorted by what is cheapest to fix.</p>
+      <p class="note" style="font-size:15.5px">Limit: clips are cut at 15 s, and forced cuts could lose a first word. These are flagged as
+        "starts mid-word"; the next version cuts only at natural pauses.</p>
+    </div>
+  </div>
+</div></section>
 
-<h2>Dashboard (runs locally, with audio)</h2>
-<img src="fig_dashboard.png" alt="Screenshot of the local curation dashboard overview">
-<p class="note">Code, README and documents: <a href="https://github.com/agneshmp07/asr-curation-pipeline">github.com/agneshmp07/asr-curation-pipeline</a> · <a href="https://github.com/agneshmp07/asr-curation-pipeline/blob/main/docs/ASR_Curation_OnePager.pdf">one-pager</a> · <a href="https://github.com/agneshmp07/asr-curation-pipeline/blob/main/docs/ASR_Curation_Deck.pdf">deck</a></p>
-</main></body></html>
+<section class="block soft" id="try"><div class="wrap">
+  <div class="try">
+    <div>
+      <p class="eyebrow">Try it</p>
+      <h2>Check your own recording</h2>
+      <p class="lead" style="margin-bottom:16px">The dashboard has a <b>Check new audio</b> tab: drop in any call recording and the same pipeline
+        tells you which parts are ready for training, which need a person, and why. It runs on your computer, so the audio never leaves it.</p>
+      <ol>
+        <li>Get the code: <code>git clone https://github.com/agneshmp07/asr-curation-pipeline</code></li>
+        <li>Install: <code>pip install -r requirements.txt</code></li>
+        <li>Run once on a folder: <code>python pipeline.py --input &lt;wavs&gt; --out out --mode fast</code></li>
+        <li>Open the dashboard: <code>python dashboard_app.py out</code>, then <b>＋ Check new audio</b></li>
+      </ol>
+      <p class="note">The speech models need about 2.5 GB of memory, more than a free web host gives, which is why this step runs locally.</p>
+    </div>
+    <img class="shot" src="fig_upload.png" alt="The Check new audio tab showing a verdict for an uploaded call">
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  Gnani.ai intern task · December 2026 ·
+  <a href="https://github.com/agneshmp07/asr-curation-pipeline">Code &amp; README</a> ·
+  <a href="https://github.com/agneshmp07/asr-curation-pipeline/blob/main/docs/ASR_Curation_OnePager.pdf">One-pager</a> ·
+  <a href="https://github.com/agneshmp07/asr-curation-pipeline/blob/main/docs/ASR_Curation_Deck.pdf">Deck</a><br>
+  Audio and transcripts of the sample recordings are not published.
+</div></footer>
+
+<script>
+const LANGS = [["Kannada", 18.4, 103, 2.7], ["Bengali", 13.6, 102, 4.7], ["Gujarati", 8.1, 78, 7.2],
+  ["Hindi", 6.4, 56, 9.3], ["Tamil", 6.0, 79, 10.1], ["Other (13)", 0.3, 6, 1.8]];
+const max = Math.max(...LANGS.map(l => l[1] + l[3]));
+document.getElementById("chart").innerHTML = LANGS.map(([n, a, c, r]) => `
+  <div class="row"><div class="name">${n}</div><div class="track">
+    <div class="bars"><div class="fill" data-w="${100 * a / max}" title="${a} min accepted"></div>
+      <div class="fill rev" data-w="${100 * r / max}" title="${r} min in review"></div></div>
+    <div class="val"><b>${a.toFixed(1)} min</b> · ${c} clips <span style="opacity:.75">(+${r} in review)</span></div>
+  </div></div>`).join("");
+const BUCKETS = [["Kannada", "kn", 103, 18.4, 23, 2.7, 19, 16.5, 1.9, 0.0], ["Bengali", "bn", 102, 13.6, 46, 4.7, 18, 8.1, 0.0, 5.4], ["Gujarati", "gu", 78, 8.1, 93, 7.2, 21, 6.7, 0.0, 1.3], ["Hindi", "hi", 56, 6.4, 92, 9.3, 20, 5.9, 0.2, 0.3], ["Tamil", "ta", 79, 6.0, 116, 10.1, 20, 2.1, 1.3, 2.7], ["Punjabi", "pa", 2, 0.2, 2, 0.0, 3, 0.0, 0.2, 0.0], ["Marathi", "mr", 2, 0.1, 2, 0.1, 4, 0.0, 0.0, 0.0], ["Assamese", "as", 0, 0.0, 2, 0.2, 1, 0.0, 0.0, 0.0], ["Assamese + English", "as-en", 0, 0.0, 1, 0.0, 1, 0.0, 0.0, 0.0], ["Gujarati + English", "gu-en", 0, 0.0, 3, 0.1, 3, 0.0, 0.0, 0.0], ["Malayalam", "ml", 0, 0.0, 1, 0.0, 1, 0.0, 0.0, 0.0], ["Kannada + English", "kn-en", 0, 0.0, 1, 0.1, 1, 0.0, 0.0, 0.0], ["English", "en", 0, 0.0, 35, 1.0, 11, 0.0, 0.0, 0.0], ["Tamil + English", "ta-en", 0, 0.0, 1, 0.0, 1, 0.0, 0.0, 0.0], ["Telugu", "te", 1, 0.0, 3, 0.1, 3, 0.0, 0.0, 0.0], ["Telugu + English", "te-en", 0, 0.0, 1, 0.0, 1, 0.0, 0.0, 0.0], ["Unknown", "unknown", 0, 0.0, 6, 0.2, 4, 0.0, 0.0, 0.0], ["Urdu", "ur", 1, 0.0, 1, 0.0, 2, 0.0, 0.0, 0.0]];
+const bmax = Math.max(...BUCKETS.map(b => b[3]));
+const cell = (v, d = 0) => `<td class="${v ? "" : "z"}">${d ? v.toFixed(d) : v}</td>`;
+document.getElementById("bucketTable").innerHTML =
+  "<tr><th>Bucket</th><th>Accepted clips</th><th>Accepted min</th><th>Review clips</th><th>Review min</th><th>Speakers</th><th>Train min</th><th>Dev min</th><th>Test min</th></tr>" +
+  BUCKETS.map(([n, code, ac, am, rc, rm, sp, tr, dv, te]) => `<tr><td><b>${n}</b><span class="code">${code}</span></td>${cell(ac)}` +
+    `<td>${am.toFixed(1)}<span class="mini" style="width:${60 * am / bmax}px"></span></td>${cell(rc)}${cell(rm, 1)}${cell(sp)}${cell(tr, 1)}${cell(dv, 1)}${cell(te, 1)}</tr>`).join("") +
+  `<tr><td><b>Total</b></td><td><b>${BUCKETS.reduce((t, b) => t + b[2], 0)}</b></td><td><b>${BUCKETS.reduce((t, b) => t + b[3], 0).toFixed(1)}</b></td>` +
+  `<td><b>${BUCKETS.reduce((t, b) => t + b[4], 0)}</b></td><td><b>${BUCKETS.reduce((t, b) => t + b[5], 0).toFixed(1)}</b></td><td></td><td></td><td></td><td></td></tr>`;
+const REASONS = [["The speech model was unsure of its text", 354], ["Two speech models wrote different text", 128],
+  ["Too many or too few letters for the clip's length", 92], ["Voice doesn't clearly match one speaker", 67],
+  ["Language detectors weren't confident", 41], ["Clip starts half-way through a word", 39], ["Text is in the wrong alphabet", 34]];
+document.getElementById("reasons").innerHTML = REASONS.map(([t, n]) =>
+  `<div class="r"><span>${t}<i style="width:${100 * n / 354}%"></i></span><b>${n}</b></div>`).join("");
+const grow = () => document.querySelectorAll(".fill").forEach(f => f.style.width = f.dataset.w + "%");
+new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { grow(); o.disconnect(); } }).observe(document.getElementById("chart"));
+</script>
+</body>
+</html>

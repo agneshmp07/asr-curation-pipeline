@@ -38,8 +38,8 @@ const linkCell = new TableCell({
   children: [
     para("**Live overview:** asr-curation-pipeline.vercel.app", 40),
     para("**Code:** github.com/agneshmp07/asr-curation-pipeline", 40),
-    para("**Dashboard:** overview, clips, listen & check, mixed language (runs locally).", 40),
-    para("**Outputs:** 16 kHz mono clips, manifest.csv, language folders, review queue, README with all numbers.", 0),
+    para("**Dashboard** (local): review clips, and **check new audio**: upload a recording, get a verdict per clip.", 40),
+    para("**Outputs:** 16 kHz mono clips, manifest, language folders, review queue.", 0),
   ],
 });
 const shotCell = new TableCell({
@@ -70,7 +70,7 @@ const doc = new Document({
       step("**Human review.** Dashboard: listen, ✓/✕, fill in highlighted unsure words, set the language. _Why: a native Kannada check caught what models missed (sister languages read as mixing, loanwords, half words); all fixed._"),
       figure("fig_buckets.png", W / 1440 * 0.86, 20),
       head("Results and cost (measured on the sample)"),
-      bullet("82 recordings, first 5 min each (1.7 h) → **932 clips**, 112 speakers: **424 accepted (52.8 min)**, 429 review, 79 rejected. By ear: **10 of 14** auto-accepted clips correct (small sample; a gold set is next)."),
+      bullet("82 recordings, first 5 min each (1.7 h) → 932 clips, 112 speakers. **All 932 were checked**: **424 accepted (52.8 min)**, 429 need a person, 79 rejected. By ear: **10 of 14** auto-accepted clips correct (small sample; a gold set is next)."),
       bullet("Loops rescued only **2.4%** of clips → **fast mode** (transcribe once, text judge, checker only before accepting): **2.4× faster**, no extra bad accepts; sharding across machines gives identical output."),
       head("Pipeline and dashboard"),
       new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: [L, R], rows: [new TableRow({ children: [linkCell, shotCell] })] }),

@@ -288,7 +288,7 @@ mixing is found by sound (windows), not by text. A transliteration dictionary wo
 ## Dashboard (app)
 
 Double-click **`Open Dashboard.bat`** (or `python dashboard_app.py out`). It rebuilds the dashboard, starts a small
-server on this computer only (127.0.0.1), and opens the browser. Standard library only. Four tabs:
+server on this computer only (127.0.0.1), and opens the browser. Standard library only. Five tabs:
 
 - **Overview:** headline numbers, minutes by language, why clips were flagged, judge loops, language buckets
 - **Clips:** filter by status / language / reason / language mix, search, ▶ play or pause, both transcripts, the judge trail
@@ -296,6 +296,10 @@ server on this computer only (127.0.0.1), and opens the browser. Standard librar
   `Space` play/pause · `R` replay · `Y` correct · `N` wrong · `← →` move, with a progress bar. Lists: spot-check sample,
   needs review, mixed language, accepted, rejected, or the Clips tab's filters
 - **Mixed language:** mixes by type, recordings by how they use languages, every mixed clip with play and evidence
+- **＋ Check new audio:** drop in any recording (.wav / .mp3 / .flac / .ogg, up to 200 MB; the first 10 min are checked). It runs
+  `pipeline.py --mode fast` on it and shows accept / review / reject per clip, with the reasons in plain words and a player.
+  One file at a time; ~4.5 min to load the models on a laptop CPU, then ~0.8× real time. Uploads stay on this computer
+  (`%TEMP%/asr_uploads`, or set `ASR_UPLOADS`). Start the app with the Python that has the pipeline's packages, or set `ASR_PYTHON`.
 
 ✓ / ✕ marks are saved to `out/spot_marks.json` (written safely: temp file, then rename) with the browser as backup,
 and give the live "accepted clips correct" number. Opening `dashboard.html` directly shows a banner, because browsers
