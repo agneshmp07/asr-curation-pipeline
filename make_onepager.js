@@ -67,10 +67,10 @@ const S = (n, name, loop, what, why) => new TableRow({ cantSplit: true, children
   cell([P(`**${n}. ${name}**`, { color: ACCENT }), P(loop, { size: 16, color: MUTED })], 0, "F3F6FA"),
   cell([P(what)], 1), cell([P(why, { italics: true, color: MUTED })], 2)] });
 const steps = new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: CW, rows: [hdr,
-  S(1, "Speaker ID", "diarization · judge\u00a0≤\u00a05", "Clean-up (16 kHz, stereo split by channel, silence and noise removed with Silero VAD), then voice prints (ECAPA) clustered; a judge fixes wrong assignments; clips ≤\u00a015\u00a0s, cut between words.", "Speaker first, so language is found per speaker in mixed calls (e.g. English + Hindi)."),
+  S(1, "Speaker ID", "diarization · judge\u00a0≤\u00a05", "Clean-up (16 kHz, stereo split, silence and noise removed by Silero VAD), then ECAPA voice prints clustered; a judge fixes wrong assignments; clips ≤\u00a015\u00a0s, cut between words.", "Speaker first, so language is found per speaker in mixed calls (e.g. English + Hindi)."),
   S(2, "Language ID", "before ASR · judge\u00a0≤\u00a05", "VoxLingua107 and Whisper vote; short turns take their speaker's language; unresolved cases go to a person.", "The wrong language gives a wrong transcript; a 1 s turn alone is unreliable."),
   S(3, "Transcript", "maker–checker\u00a0≤\u00a03", "MMS-1b writes, Whisper checks. A gate tests agreement, confidence, script, speech rate, repetition and half words → accept / review / reject + reason.", "No bad text enters training silently."),
-  S(4, "Language categorization", "single pass", "Folder + manifest per language and per mix (18 buckets, 56 fields per clip); train / dev / test split by speaker.", "Usable minutes per language; no voice in both train and test."),
+  S(4, "Language categorization", "single pass", "Folder + manifest per language and mix (18 buckets, 56 fields per clip); train/dev/test split by speaker.", "Usable minutes per language; no voice in both train and test."),
   S(5, "Human review", "ground truth", "Dashboard: listen, ✓ / ✕, fix unsure words; the answer overrides every model.", "A native ear caught loanwords and sister-language mix-ups."),
 ] });
 
@@ -86,7 +86,7 @@ const gap = (n = 80) => new Paragraph({ spacing: { after: n }, children: [] });
 const half = Math.floor(W / 2);
 const shot = (file, cap, side) => new TableCell({ width: { size: half, type: WidthType.DXA }, borders: noBorders,
   margins: side === "L" ? { right: 100 } : { left: 100 },
-  children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [img(file, (half - 100) / 1440 * 0.64)] }),
+  children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [img(file, (half - 100) / 1440 * 0.56)] }),
              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 30 }, children: rich(cap, { size: 17, color: MUTED }) })] });
 const shots = new Table({ width: { size: half * 2, type: WidthType.DXA }, columnWidths: [half, half], rows: [new TableRow({ children: [
   shot("fig_site.png", "**Live site:** results and every language bucket", "L"),
@@ -103,18 +103,18 @@ const doc = new Document({
         "I built a pipeline that turns raw multilingual call audio into **speaker-wise, language-tagged clips with checked transcripts**. In every step a **maker** (a model) is checked by a **checker** (an independent signal) and a **judge** with capped rounds; whatever stays unsure goes to a **person**.") }),
       linkBox, gap(),
       stats,
-      head("Workflow: five steps, what I did and why"),
+      head("Workflow"),
+      figure("fig_workflow.png", W / 1440 * 0.92, 40),
       steps,
-      new Paragraph({ spacing: { before: 40 }, children: rich("**Judge rule:** maker → checker → judge; a disagreement triggers a new round with new evidence; rounds are capped, then a person decides.", { size: 17, color: MUTED }) }),
       head("What I added beyond the brief"),
-      bul("**Measured the loops, then sped them up:** they rescued only 2.4% of clips, so I built a fast mode, 2.4× faster with no extra bad accepts, plus sharding across machines."),
-      bul("**Built the tools around it:** a review dashboard, a mixed-language spotter, and \u201cCheck new audio\u201d, which gives any uploaded call a verdict per clip."),
+      bul("**Fast mode:** the loops rescued only 2.4% of clips, so I made a mode 2.4× faster (no extra bad accepts) + sharding."),
+      bul("**Tools:** a review dashboard, a mixed-language spotter, and \u201cCheck new audio\u201d (a verdict per clip for any upload)."),
       head("Result: training-ready speech per language"),
-      figure("fig_buckets.png", W / 1440 * 0.62, 10),
+      figure("fig_buckets.png", W / 1440 * 0.56, 10),
       head("Live site and dashboard"),
       shots,
       new Paragraph({ spacing: { before: 60 }, children: rich(
-        "_Sample: first 5 min of 82 recordings (1.7 h). Spot-check by ear: 10 of 14 auto-accepted clips correct (small sample). Audio and transcripts stay local; the site shows summaries only._", { size: 17 }) }),
+        "_Sample: first 5 min of 82 recordings (1.7 h). Spot-check by ear: 10 of 14 auto-accepts correct. Audio and transcripts stay local._", { size: 17 }) }),
     ],
   }],
 });
